@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>理财顾问工作台 · 6 大基础模块（简洁版 UI）</title>
+<style>
+:root{
+  --bg:#F4F6FB; --card:#FFFFFF; --soft:#F6F8FD; --border:#E8EDF6;
+  --text:#1F2937; --text2:#5B6577; --text3:#94A0B2;
+  --brand:#3D5AFE; --brand-soft:#EDF1FF; --ok:#16A34A; --warn:#D97706; --danger:#E11D48; --up:#E11D48; --down:#16A34A;
+  --sh:0 1px 3px rgba(30,40,90,.04),0 4px 14px rgba(30,40,90,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:13px}
+button{cursor:pointer;border:none;background:none;color:inherit}
+.mono{font-variant-numeric:tabular-nums}
+.app{display:flex;min-height:100vh}
+
+.side{width:200px;background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex-shrink:0}
+.brand{padding:20px 18px 16px;border-bottom:1px solid #F1F4F9}
+.b-name{font-size:15px;font-weight:700;color:#1E293B;letter-spacing:.2px}
+.b-sub{font-size:11.5px;color:var(--text3);margin-top:3px}
+.nav{flex:1;padding:12px 10px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 12px;border-radius:9px;color:var(--text2);font-size:13.5px;margin-bottom:4px;text-align:left;transition:all .15s}
+.nav-item:hover{background:var(--soft);color:var(--text)}
+.nav-item.active{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.n-ico{width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.n-badge{margin-left:auto;font-size:11px;color:var(--brand);background:#fff;padding:0 6px;border-radius:10px;font-weight:600}
+.nav-foot{padding:12px 14px;border-top:1px solid #F1F4F9;font-size:12px;color:var(--text3)}
+.ext-link{display:flex;align-items:center;gap:8px;color:var(--text2);font-size:12.5px;padding:6px 8px;border-radius:7px;width:100%;text-align:left}
+.ext-link:hover,.ext-link.active{background:var(--soft);color:var(--brand)}
+
+.main{flex:1;min-width:0}
+.topbar{min-height:62px;background:rgba(244,246,251,.9);backdrop-filter:blur(10px);display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.tb-title{font-size:17px;font-weight:700}
+.tb-date{font-size:12px;color:var(--text3)}
+.remind-chip{margin-left:auto;background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:500;cursor:pointer}
+.remind-chip:hover{background:#FEF3C7}
+
+.content{padding:20px 24px 32px;max-width:1360px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;box-shadow:var(--sh);border:1px solid var(--border);padding:18px;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.card-t{font-size:15px;font-weight:700;color:#1E293B}
+.card-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.foot{margin-top:auto;padding-top:10px;font-size:12px;color:var(--text3);display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+.btn{background:#fff;border:1px solid #E2E8F0;color:var(--text);border-radius:8px;padding:7px 13px;font-weight:500;font-size:12.5px;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:#C7D2FE;color:var(--brand);background:#FAFBFF}
+.btn-pri{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn-pri:hover{background:#2F4BDE;color:#fff}
+.btn-soft{background:var(--brand-soft);color:var(--brand);border-color:transparent;padding:5px 10px;font-size:12px}
+.btn-sm{padding:4px 9px;font-size:12px;border-radius:7px}
+.inp{border:1px solid #E2E8F0;border-radius:8px;padding:7px 11px;font-size:13px;background:#fff;color:var(--text);outline:none}
+.inp:focus{border-color:#8B5CF6;box-shadow:0 0 0 3px rgba(59,90,254,.08)}
+
+.tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:6px;background:#F1F5F9;color:#475569;font-weight:500;white-space:nowrap}
+.tag-blue{background:#E0E7FF;color:#4338CA}.tag-green{background:#DCFCE7;color:#15803D}.tag-amber{background:#FEF3C7;color:#B45309}.tag-red{background:#FFE4E6;color:#BE123C}
+.up{color:var(--up)}.down{color:var(--down)}
+
+table.t{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+table.t th{font-size:12px;color:var(--text3);font-weight:500;padding:8px 10px;border-bottom:1px solid #F1F4F9;white-space:nowrap}
+table.t td{padding:10px;border-bottom:1px solid #F5F7FB}
+table.t tr:last-child td{border-bottom:none}
+table.t tbody tr:hover td{background:#FAFBFF}
+
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid #F4F6FB;font-size:13px}
+.row:last-child{border-bottom:none}
+.cl-item{padding:11px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent;margin-bottom:4px;transition:all .15s}
+.cl-item:hover{background:#F8FAFF}
+.cl-item.on{background:var(--brand-soft);border-color:#DDE4FF}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{padding:6px 12px;border-radius:8px;font-size:12.5px;color:var(--text2);font-weight:500;background:var(--soft)}
+.tab.active{background:var(--brand-soft);color:var(--brand);font-weight:600}
+
+.idx-card{background:var(--soft);border-radius:11px;padding:12px 14px;border:1px solid #EEF2FA}
+.kpi-mini{font-size:21px;font-weight:700;line-height:1.3}
+.timeline{position:relative;padding-left:16px;border-left:2px solid #E8EDFB;margin-top:8px}
+.tl-item{position:relative;margin-bottom:12px;font-size:13px}
+.tl-item::before{content:"";position:absolute;left:-21px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--brand)}
+.tl-date{font-size:11.5px;color:var(--text3);margin-bottom:2px}
+.demo-note{font-size:11.5px;color:var(--text3);background:#F8FAFC;border-radius:7px;padding:6px 10px;line-height:1.5}
+
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.3);z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
+.mask.show{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:680px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,23,42,.2)}
+.m-h{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}
+.m-b{padding:18px 20px;overflow-y:auto;font-size:13px;line-height:1.65}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1E293B;color:#fff;border-radius:9px;padding:9px 16px;font-size:13px;z-index:200;opacity:0;pointer-events:none;transition:all .2s}
+.toast.show{opacity:1}
+
+@media(max-width:1050px){.grid-2{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.side{width:58px}.b-sub,.b-name{display:none}.nav-item span.n-txt,.n-badge{display:none}.nav-item{justify-content:center;padding:0}.grid-3{grid-template-columns:1fr}}
+
+.lib-wrap{display:grid;grid-template-columns:170px 265px minmax(0,1fr);background:#fff;border-radius:14px;border:1px solid var(--border);box-shadow:var(--sh);overflow:hidden;min-height:560px}
+.f-col-l{border-right:1px solid #EEF2F8;padding:14px 10px;background:#FAFBFF}
+.f-col-m{border-right:1px solid #EEF2F8;padding:12px;display:flex;flex-direction:column}
+.f-col-r{padding:14px;display:flex;flex-direction:column;background:#fff}
+.f-item{padding:9px 10px;border-radius:9px;cursor:pointer;margin-bottom:3px;font-size:12.5px;color:#475569;display:flex;justify-content:space-between;align-items:center}
+.f-item:hover{background:#F1F5FD}
+.f-item.on{background:#EDF1FF;color:#3D5AFE;font-weight:600}
+.file-card{padding:10px;border-radius:10px;border:1px solid transparent;cursor:pointer;margin-bottom:5px;transition:all .15s}
+.file-card:hover{background:#F8FAFF}
+.file-card.on{background:#EEF2FF;border-color:#D6E0FF}
+.ft-badge{width:32px;height:32px;border-radius:8px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.viewer-stage{background:#F3F5FA;border-radius:10px;padding:12px;min-height:470px;max-height:560px;overflow:auto;display:flex;flex-direction:column;align-items:center}
+.viewer-img{background:#fff;box-shadow:0 4px 18px rgba(15,23,42,.1);border-radius:4px;display:block;transition:width .18s;cursor:zoom-in}
+.doc-paper{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(15,23,42,.06);padding:26px 30px;width:100%;max-width:720px;line-height:1.85}
+.doc-paper h1{font-size:20px;color:#1E293B;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #EEF2FF}
+.doc-paper h2{font-size:15px;color:#3730A3;margin:16px 0 8px}
+.doc-paper p{margin-bottom:10px;color:#334155}
+.doc-paper li{margin-left:18px;margin-bottom:5px;color:#334155}
+.doc-paper table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.88em}
+.doc-paper th{background:#F1F5FF;padding:6px 8px;text-align:left;border:1px solid #E2E8F0}
+.doc-paper td{padding:6px 8px;border:1px solid #E2E8F0}
+.doc-paper .tip{background:#FFFBEB;border-left:3px solid #F59E0B;padding:8px 12px;border-radius:5px;margin:10px 0}
+.thumb-strip{display:flex;gap:8px;margin-top:12px;justify-content:center;flex-wrap:wrap}
+.thumb-btn{border:2px solid transparent;border-radius:6px;padding:2px;background:#fff;cursor:pointer}
+.thumb-btn.on{border-color:#3D5AFE}
+.thumb-btn img{width:54px;height:76px;object-fit:cover;display:block}
+@media(max-width:1150px){.lib-wrap{grid-template-columns:145px 220px minmax(0,1fr)}}
+@media(max-width:900px){.lib-wrap{grid-template-columns:1fr}.f-col-l,.f-col-m{border-right:none;border-bottom:1px solid #EEF2F8}}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="b-name">理财顾问工作台</div><div class="b-sub">日常展业 · 简单好用</div></div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="home"><span class="n-ico" style="background:#EEF2FF;color:#4F46E5">⌂</span><span class="n-txt">工作台首页</span></button>
+      <button class="nav-item" data-view="clients"><span class="n-ico" style="background:#F3E8FF;color:#9333EA">客</span><span class="n-txt">客户与跟进</span><span class="n-badge" id="dueBadge">3</span></button>
+      <button class="nav-item" data-view="watch"><span class="n-ico" style="background:#E0F7FA;color:#0891B2">行</span><span class="n-txt">行情与自选</span></button>
+      <button class="nav-item" data-view="brief"><span class="n-ico" style="background:#FEF3C7;color:#D97706">报</span><span class="n-txt">市场简报</span></button>
+      <button class="nav-item" data-view="card"><span class="n-ico" style="background:#FFE4E6;color:#E11D48">查</span><span class="n-txt">标的资料卡</span></button>
+      <button class="nav-item" data-view="tools"><span class="n-ico" style="background:#DCFCE7;color:#16A34A">文</span><span class="n-txt">文案与表格</span></button>
+      <button class="nav-item" data-view="lib"><span class="n-ico" style="background:#DBEAFE;color:#2563EB">资</span><span class="n-txt">资料管理</span></button>
+    </nav>
+    <div class="nav-foot">
+      <button class="ext-link" data-view="ext" id="extBtn">＋ 模块扩展</button>
+      <div style="padding:8px 8px 0;font-size:11px;color:var(--text3)">数据默认保存在本机电脑</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div><span class="tb-title" id="tbTitle">工作台首页</span> <span class="tb-date">2026年12月28日 星期一</span></div>
+      <button class="remind-chip" data-act="goDue" type="button">今天有 <span id="topDueCnt">3</span> 位客户建议跟进 →</button>
+    </header>
+    <main class="content" id="main"></main>
+  </div>
+</div>
+
+<div class="mask" id="mask"><div class="modal"><div class="m-h"><span id="mTitle">标题</span><button class="btn btn-sm" data-act="closeMask">关闭</button></div><div class="m-b" id="mBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(window.__tt);window.__tt=setTimeout(function(){t.classList.remove('show')},2300)}
+function copyTxt(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(function(){});}}
+
+var TITLES={home:'工作台首页',clients:'客户与跟进',watch:'行情与自选',brief:'市场简报',card:'标的资料卡',tools:'文案与表格',lib:'资料管理',ext:'模块扩展'};
+
+var state={
+  view:'home',
+  selClient:1,
+  clFilter:'all',
+  clients:[
+    {id:1,name:'陈女士（示例）',lvl:'稳健型',tags:['基金定投','稳健配置'],next:'2026-12-28',last:'2026-12-21',memo:'风险偏好稳健，每月固定日期做定投，喜欢简明扼要的文字说明。',
+     logs:[{d:'12-21',t:'沟通了最近定投扣款情况，表示暂时按计划继续，月底再看是否需要调整。'},{d:'12-10',t:'发过一份基金定投基础知识说明，客户反馈比较容易理解。'}]},
+    {id:2,name:'刘先生（示例）',lvl:'保守型',tags:['现金管理','国债逆回购'],next:'2026-12-28',last:'2026-12-20',memo:'账户里有一部分短期可能用到的钱，不想承受大波动。',
+     logs:[{d:'12-20',t:'介绍了闲钱假期理财的规则差异，客户打算节前再看看。'}]},
+    {id:3,name:'周先生（示例）',lvl:'积极型',tags:['指数ETF','行业主题'],next:'2026-12-28',last:'2026-12-24',memo:'对行业机会感兴趣，但需要经常提醒控制单一板块仓位。',
+     logs:[{d:'12-24',t:'询问近期某行业政策影响，约好了周一再同步客观资讯汇总。'}]},
+    {id:4,name:'吴女士（示例）',lvl:'稳健型',tags:['新开户','打新规则'],next:'2027-01-05',last:'2026-12-18',memo:'刚开户不久，对交易规则和基础术语还不熟。',
+     logs:[{d:'12-18',t:'讲解交易时间与费用构成基础常识。'}]},
+    {id:5,name:'郑先生（示例）',lvl:'积极型',tags:['长期持有'],next:'2026-12-30',last:'2026-12-15',memo:'持有周期长，平时不爱频繁看盘，有大事再联系。',
+     logs:[{d:'12-15',t:'年度资产检视沟通，反馈持有体验。'}]}
+  ],
+  watch:[
+    {code:'沪深300ETF',price:'4.128',chg:1.24,demo:true},
+    {code:'红利ETF',price:'3.215',chg:-2.85,demo:true},
+    {code:'科创50ETF',price:'1.096',chg:3.62,demo:true}
+  ],
+  threshold:3,
+  briefTab:0,
+  briefVer:0,
+  toolTab:'text',
+  textOut:'点击上方按钮后，这里会展示改写或提炼后的草稿，你可以直接复制修改。',
+  libCat:'all',libQ:'',
+  extOn:[],
+  cardType:'stock'
+};
+
+// 客户模块计算：今天/逾期需要跟进（示例中以基准日期 2026-12-28 判断）
+function daysDiff(dateStr){
+  var base=new Date('2026-12-28T00:00:00'),d=new Date(dateStr+'T00:00:00');
+  return Math.round((d-base)/86400000);
+}
+function dueClients(){return state.clients.filter(function(c){return daysDiff(c.next)<=0});}
+function idleClients(){return state.clients.filter(function(c){var d=new Date('2026-12-28')-new Date(c.last);return Math.round(d/86400000)>7});}
+
+function panel(title,sub,inner,foot){
+  return '<div class="card"><div class="card-h"><div><div class="card-t">'+title+'</div>'+(sub?'<div class="card-sub">'+sub+'</div>':'')+'</div></div>'+inner+(foot?'<div class="foot">'+foot+'</div>':'')+'</div>';
+}
+
+function renderHome(){
+  var due=dueClients().slice(0,3);
+  var dueHtml=due.map(function(c){
+    return '<div class="row"><div><div style="font-weight:600">'+esc(c.name)+' <span class="tag">'+c.lvl+'</span></div><div style="font-size:12px;color:var(--text2);margin-top:2px">'+esc(c.tags.join(' · '))+'</div></div><button class="btn btn-soft btn-sm" data-act="openClient" data-id="'+c.id+'">去跟进</button></div>';
+  }).join('');
+  var leftCard=panel('今日建议联系的客户','来自「客户与跟进」的到期提醒',dueHtml||'<div style="color:var(--text3);padding:10px 0">今天没有到期未跟进的客户</div>',
+    '<span>打开客户页可直接记跟进、改下次日期</span><button class="link btn-soft btn-sm" data-act="goDue">查看全部到期</button>');
+
+  var idxHtml='<div class="grid-3" style="gap:10px;margin-bottom:10px">'+
+    [['上证指数','3,986.42','+0.45',true],['沪深300','4,128.60','+0.62',true],['创业板指','2,196.40','-0.41',false]].map(function(x){
+      return '<div class="idx-card"><div style="font-size:12px;color:var(--text2)">'+x[0]+'</div><div class="kpi-mini mono" style="font-size:19px">'+x[1]+'</div><div class="'+(x[3]?'up':'down')+'" style="font-size:12px;font-weight:600">'+x[2]+'%</div></div>';
+    }).join('')+'</div>';
+  var watchTop=state.watch.slice().sort(function(a,b){return Math.abs(b.chg)-Math.abs(a.chg)}).slice(0,2).map(function(w){
+    return '<div class="row"><span>'+esc(w.code)+(w.demo?' <span style="font-size:11px;color:var(--text3)">[演示]</span>':'')+'</span><span class="'+(w.chg>=0?'up':'down')+'" style="font-weight:700">'+((w.chg>=0?'+':'')+w.chg.toFixed(2))+'%</span></div>';
+  }).join('');
+  var rightCard=panel('大盘与自选速览','行情数字为演示快照，正式版自动拉实时行情',idxHtml+'<div style="font-size:12px;color:var(--text2);font-weight:600;margin:4px 0">自选波动提醒</div>'+(watchTop||'<div style="color:var(--text3);font-size:12px">暂无自选</div>'),
+    '<span>涨跌按 A 股习惯红涨绿跌</span><button class="btn btn-soft btn-sm" data-act="goView" data-v="watch">管理自选</button>');
+
+  var briefCard=panel('今日市场早报（草稿摘要）','隔夜外盘与市场要闻已汇总为草稿',
+    '<div style="font-size:13px;line-height:1.85;color:#334155">'+
+    '1. <strong>外盘表现：</strong>隔夜海外主要市场窄幅震荡，整体情绪平稳（演示要点）。<br>'+
+    '2. <strong>商品与汇率：</strong>部分大宗商品品种波动加大，注意上游价格传导（演示要点）。<br>'+
+    '3. <strong>国内焦点：</strong>昨日市场结构性分化，资金关注低位板块轮动（演示要点）。<br>'+
+    '4. <strong>今日关注：</strong>留意盘中量能变化与重要公开数据发布时间。</div>',
+    '<span>只生成草稿 · 由你核对后手动发送</span><button class="btn btn-pri btn-sm" data-act="goBrief">查看 3 种文案版本</button>');
+
+  var lookupCard=panel('查标的 / 基金资料卡','客户发来代码问“怎么样”，一键查客观资料',
+    '<div style="display:flex;gap:8px;margin-bottom:10px"><input class="inp" id="quickLookupInp" placeholder="输入代码或名称，回车直接查资料卡" style="flex:1"><button class="btn btn-pri" data-act="quickLookup">查询</button></div>'+
+    '<div style="font-size:12.5px;color:var(--text2);line-height:1.7">生成包含<strong>最新行情、基础指标、近期公告新闻、数据时间与风险提示</strong>的一页客观资料卡，支持股票/ETF 和基金两类。</div>',
+    '<span>只摆事实数据 · 不喊买卖口号</span><button class="btn btn-sm" data-act="goView" data-v="card">打开资料卡工具</button>');
+
+  var cards=[
+    ['clients','客','客户与跟进','记客户偏好和沟通记录，到点提醒回访','#F3E8FF','#9333EA'],
+    ['watch','行','行情与自选','自定义自选池，设置涨跌幅异动提醒','#E0F7FA','#0891B2'],
+    ['brief','报','市场简报','每天早报与热点，一键出三种文案草稿','#FEF3C7','#D97706'],
+    ['card','查','标的资料卡','客户问股票/基金，快速出一页客观资料','#FFE4E6','#E11D48'],
+    ['tools','文','文案与表格','专业话改大白话、表格去重分组统计','#DCFCE7','#16A34A'],
+    ['lib','资','资料管理','资料分类收纳，PDF/图片/文档直接翻看','#DBEAFE','#2563EB']
+  ];
+  var quicks='<div class="grid-3">'+cards.map(function(c){
+    return '<button class="card" style="flex-direction:row;align-items:center;gap:12px;text-align:left;padding:14px 16px" data-act="goView" data-v="'+c[0]+'">'+
+    '<span style="width:38px;height:38px;border-radius:10px;background:'+c[4]+';color:'+c[5]+';font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+c[1]+'</span>'+
+    '<div><div style="font-weight:700;font-size:14px">'+c[2]+'</div><div style="font-size:12px;color:var(--text2);margin-top:2px">'+c[3]+'</div></div></button>';
+  }).join('')+'</div>';
+
+  return '<div class="card" style="background:linear-gradient(120deg,#EEF2FF,#F5F3FF);border-color:#E0E7FF;padding:18px 20px"><div style="font-size:15px;font-weight:700;margin-bottom:3px">今天先把这 6 件基础事做顺手</div><div style="font-size:12.5px;color:var(--text2)">这 6 个是工作台自带的基础模块。底下或左侧都能随时进，个性化的额外功能放在最下方「模块扩展」里按需添加。</div></div>'+
+  '<div class="grid-2">'+leftCard+rightCard+'</div><div class="grid-2">'+briefCard+lookupCard+'</div>'+quicks;
+}
+
+function renderClients(){
+  var list=state.clients.filter(function(c){
+    if(state.clFilter==='due')return daysDiff(c.next)<=0;
+    if(state.clFilter==='idle'){var diff=Math.round((new Date('2026-12-28')-new Date(c.last))/86400000);return diff>7;}
+    return true;
+  });
+  var left='<div class="card" style="padding:14px"><div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">'+
+    [['all','全部客户'],['due','今日待跟进'],['idle','超7天未联系']].map(function(f){return '<button class="tab'+(state.clFilter===f[0]?' active':'')+'" data-act="clFilter" data-v="'+f[0]+'">'+f[1]+'</button>'}).join('')+'</div>'+
+    list.map(function(c){
+      var overdue=daysDiff(c.next)<=0;
+      return '<div class="cl-item'+(c.id===state.selClient?' on':'')+'" data-act="selClient" data-id="'+c.id+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:600;font-size:13.5px">'+esc(c.name)+'</span><span class="tag">'+c.lvl+'</span></div>'+
+      '<div style="font-size:11.5px;color:var(--text2);margin-top:4px">'+c.tags.join(' / ')+'</div>'+
+      '<div style="font-size:11.5px;margin-top:3px;color:'+(overdue?'#D97706':'#64748B')+'">下次跟进：'+c.next+(overdue?'（今天/已到点）':'')+'</div></div>';
+    }).join('')+
+    '<button class="btn" style="width:100%;margin-top:6px" data-act="addClient">+ 新建客户档案</button></div>';
+
+  var c=state.clients.filter(function(x){return x.id===state.selClient})[0]||state.clients[0];
+  if(!c)return left+'<div class="card">请选择客户</div>';
+  var logs=c.logs.map(function(l){return '<div class="tl-item"><div class="tl-date">'+l.d+'</div><div>'+esc(l.t)+'</div></div>'}).join('');
+  var right='<div class="card"><div class="card-h"><div><div style="font-size:17px;font-weight:700">'+esc(c.name)+'</div><div style="margin-top:4px;display:flex;gap:6px"><span class="tag tag-blue">'+c.lvl+'</span>'+c.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>'}).join('')+'</div></div></div>'+
+  '<div style="background:var(--soft);border-radius:10px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.6"><strong>备注：</strong>'+esc(c.memo)+'</div>'+
+  '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-size:13px"><span>下次跟进日期：</span><input type="date" class="inp" id="nextDateInp" value="'+c.next+'"><button class="btn btn-sm" data-act="setDate" data-id="'+c.id+'" data-d="'+c.next+'">确认修改</button><button class="btn btn-sm" data-act="quickNext" data-id="'+c.id+'" data-days="1">设为明天</button><button class="btn btn-sm" data-act="quickNext" data-id="'+c.id+'" data-days="7">一周后</button></div>'+
+  '<div style="font-weight:600;margin-bottom:6px">记一笔沟通跟进</div><div style="display:flex;gap:8px;margin-bottom:14px"><input class="inp" id="fuInput" placeholder="比如：今天给客户讲了闲钱理财规则，他打算月底再看…" style="flex:1"><button class="btn btn-pri" data-act="addFollow" data-id="'+c.id+'">保存跟进</button></div>'+
+  '<div style="font-weight:600;margin-bottom:4px">历史跟进记录</div><div class="timeline">'+logs+'</div></div>';
+  return '<div style="display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start">'+left+right+'</div>';
+}
+
+function renderWatch(){
+  var idxHtml='<div class="grid-3" style="margin-bottom:16px">'+
+    [['上证指数','3,986.42','+0.45%',1],['沪深300','4,128.60','+0.62%',1],['创业板指','2,196.40','-0.41%',0],['科创50','1,182.35','+1.36%',1],['中证红利','5,642.10','+0.21%',1],['中证500','6,254.80','-0.33%',0]].map(function(x){
+      return '<div class="idx-card"><div style="font-size:12px;color:var(--text2)">'+x[0]+'</div><div style="font-size:20px;font-weight:700;margin:2px 0" class="mono">'+x[1]+'</div><div class="'+(x[3]?'up':'down')+'" style="font-weight:600">'+x[2]+'</div></div>';
+    }).join('')+'</div>';
+  var th=parseFloat(state.threshold)||3;
+  var rows=state.watch.map(function(w,i){
+    var hit=Math.abs(w.chg)>=th;
+    return '<tr style="'+(hit?'background:#FFFBEB':'')+'"><td style="font-weight:600">'+esc(w.code)+(w.demo?' <span style="font-size:11px;color:var(--text3);font-weight:400">[演示]</span>':'')+'</td>'+
+    '<td class="mono">'+(w.price||'—')+'</td><td class="'+(w.chg>=0?'up':'down')+' mono" style="font-weight:'+(hit?'700':'500')+'">'+(w.chg!=null?((w.chg>=0?'+':'')+w.chg.toFixed(2)+'%'):'—')+'</td>'+
+    '<td>'+(w.chg==null?'<span class="tag">已加入列表 · 待实时行情</span>':(hit?'<span class="tag tag-amber">触发波动提醒</span>':'<span style="color:var(--text3);font-size:12px">正常</span>'))+'</td>'+
+    '<td><button class="btn btn-sm" data-act="rmWatch" data-i="'+i+'">移除</button></td></tr>';
+  }).join('');
+  var bar='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">'+
+    '<div style="display:flex;gap:8px"><input class="inp" id="wAddInp" placeholder="输入代码或名称添加自选（如 510300）"><button class="btn btn-pri" data-act="addWatch">添加自选</button></div>'+
+    '<div style="font-size:12.5px">涨跌幅超过 ± <input class="inp mono" id="thInp" type="number" step="0.5" value="'+th+'" style="width:64px;padding:4px 6px;display:inline-block;text-align:center"> % 高亮提醒 <button class="btn btn-sm" data-act="setTh" style="margin-left:6px">应用</button></div></div>';
+  return idxHtml+panel('我的自选池','自选标的完全由你自己添加，不写死默认偏好；未联网拉数的新添加项如实显示“待实时行情”',bar+'<table class="t"><thead><tr><th>标的名称/代码</th><th>最新价</th><th>涨跌幅</th><th>提醒状态</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:20px">自选池为空，在上方添加你关注的标的</td></tr>')+'</tbody></table>',
+  '<span>真实使用时数据自动拉取最新行情快照</span><span>红涨绿跌</span>');
+}
+
+var BRIEF_VER=[
+ {n:'简讯版（快发）',t:'【今日早参 12.28】\n1. 隔夜海外主要股指窄幅震荡，情绪整体平稳；\n2. 大宗商品分化，部分品种波动加大，关注上下游传导；\n3. 昨日 A 股结构性分化，低位板块活跃。今日重点看量能能否维持，开盘前半小时不宜追高。（仅供信息参考，市场有风险）'},
+ {n:'白话解读版（客户群）',t:'大家早上好！昨晚外围市场整体比较平稳，没有大的扰动。不过商品市场最近波动在加大，对相关产业链的成本会有影响。\n\n昨天咱们 A 股指数看着变化不大，但板块之间轮动挺快、分化明显。今天操作上建议别急着追早盘第一波的冲高，先观察半小时成交量能不能跟上。有持仓的朋友重点看自己手里品种的支撑和逻辑有没有变化。\n\n以上是公开信息整理，仅供参考，不构成具体买卖建议哈 😊'},
+ {n:'一对一私聊版',t:'早！今天外围消息面比较平静，主要是内部板块轮动。我看了下咱们最近关注的方向，整体还没到明显走坏的程度，但今天量能很关键。您要是最近有打算调仓或者加仓，建议别抢开盘那一波，等盘中方向明朗点咱们再聊具体动作。市场有波动，咱们稳一点来 😊'}
+];
+function renderBrief(){
+  var tabs='<div class="tabs" style="margin-bottom:10px">'+BRIEF_VER.map(function(v,i){return '<button class="tab'+(state.briefVer===i?' active':'')+'" data-act="bVer" data-v="'+i+'">'+v.n+'</button>'}).join('')+'</div>';
+  var mainCard=panel('每日市场简报草稿','早报要点与三版可直接微调的文案',
+    '<div style="background:var(--soft);border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.8;margin-bottom:12px;color:#334155">'+
+    '<strong>【隔夜外盘】</strong>美股三大指数涨跌互现、整体波幅有限；美债收益率小幅波动（演示摘要，正式版取 Wind/自选股实时数据）。<br>'+
+    '<strong>【商品与汇率】</strong>原油与有色金属走势分化；美元指数窄幅震荡（演示摘要）。<br>'+
+    '<strong>【昨日 A 股】</strong>两市成交维持一定活跃度，板块轮动加快，部分低位顺周期方向活跃（演示摘要）。<br>'+
+    '<strong>【今日日历】</strong>关注盘中公开经济数据公布及上市公司公告（正式版读取当日财经日历）。</div>'+
+    tabs+'<div class="wx-box" style="background:#fff;border:1px solid #E8EDF6;border-radius:10px;padding:14px;font-size:13.5px;line-height:1.85;white-space:pre-wrap">'+esc(BRIEF_VER[state.briefVer].t)+'</div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span class="demo-note" style="flex:1;margin-right:10px">说明：当前展示文案结构与语气示例；正式版每次按当天真实新闻生成，并自动避开敏感承诺词。</span><button class="btn btn-pri" data-act="copyBrief">复制这一版文案</button></div>',
+    '<span>内置敏感词初筛提醒（不承诺收益）</span><button class="btn btn-sm" data-act="regenBrief">重新生成早报草稿</button>');
+
+  var topicCard=panel('指定主题快讯汇总','客户突然问某个行业/主题时，快速拉近期公开资讯',
+    '<div style="display:flex;gap:8px;margin-bottom:12px"><input class="inp" id="topicInp" placeholder="输入板块或主题关键词（如：人工智能、消费、医药）" style="flex:1"><button class="btn btn-pri" data-act="topicSearch">汇总资讯</button></div>'+
+    '<div id="topicRes"><div class="demo-note">输入关键词点「汇总资讯」，会按「标题 + 来源 + 日期 + 一句话摘要」整理成清单，方便你核实来源后再跟客户讲。</div></div>',
+    '<span>每条注明来源与时间，方便交叉核实</span>');
+  return '<div class="grid-2">'+mainCard+topicCard+'</div>';
+}
+
+function renderCard(){
+  var tabs='<div class="tabs" style="margin-bottom:14px"><button class="tab'+(state.cardType==='stock'?' active':'')+'" data-act="cType" data-v="stock">股票 / ETF 资料卡</button><button class="tab'+(state.cardType==='fund'?' active':'')+'" data-act="cType" data-v="fund">基金资料卡</button></div>';
+  var inp='<div style="display:flex;gap:8px;margin-bottom:16px;max-width:640px"><input class="inp" id="cardKw" placeholder="输入代码或名称（当前展示示例结构）" value="'+(state.cardKw||'')+'" style="flex:1"><button class="btn btn-pri" data-act="doCard">生成资料卡</button></div>';
+  var inner='';
+  if(state.cardType==='stock'){
+    inner='<div class="card"><div class="card-h"><div><span style="font-size:18px;font-weight:700">示例标的名称（代码 000XXX）</span><span class="tag tag-blue" style="margin-left:8px">ETF / 股票示例</span></div><div style="text-align:right"><div style="font-size:24px;font-weight:700" class="mono up">12.68 <span style="font-size:13px">+1.85%</span></div><div style="font-size:11.5px;color:var(--text3)">演示快照时间：2026-12-28 13:40</div></div></div>'+
+    '<div class="grid-3" style="margin-bottom:14px">'+
+      [['最新规模 / 总市值','86.5 亿'],['估值指标（PE / 溢价率）','18.6x / 0.08%'],['近 1 年涨跌幅','+9.42%']].map(function(k){return '<div class="idx-card"><div style="font-size:12px;color:var(--text3)">'+k[0]+'</div><div style="font-size:18px;font-weight:700;margin-top:3px" class="mono">'+k[1]+'</div></div>'}).join('')+'</div>'+
+    '<div style="margin-bottom:12px;font-size:13px;line-height:1.7"><strong>跟踪方向 / 主营概括：</strong>追踪对应行业或宽基指数表现，成分股覆盖上下游主要龙头企业（此处展示资料卡结构，正式版拉取公开 F10 / 基金档案填入）。</div>'+
+    '<div style="font-weight:600;margin-bottom:6px">近期公告与公开资讯</div>'+
+    '<div class="row" style="font-size:12.5px"><span>2026-12-26 · 标的近期份额变动/常规公告提示（示例标题）</span><button class="btn btn-sm" data-act="toast" data-m="正式版打开公告原文链接">原文</button></div>'+
+    '<div class="row" style="font-size:12.5px"><span>2026-12-24 · 行业政策相关公开资讯摘要（示例标题）</span><button class="btn btn-sm" data-act="toast" data-m="正式版打开资讯原文链接">原文</button></div>'+
+    '<div style="margin-top:12px;font-size:12px;color:var(--text2);background:#F8FAFC;padding:10px 12px;border-radius:8px">客观提示：波动幅度属于权益类资产正常区间，短期涨跌受市场情绪与资金面影响较大。本卡仅整理公开事实数据，不构成买卖建议；历史表现不代表未来收益。</div></div>';
+  }else{
+    inner='<div class="card"><div class="card-h"><div><span style="font-size:18px;font-weight:700">示例混合型基金（代码 00XXXX）</span><span class="tag tag-amber" style="margin-left:8px">中风险 R3</span></div><div style="text-align:right"><div style="font-size:22px;font-weight:700" class="mono">单位净值 1.2860</div><div style="font-size:11.5px;color:var(--text3)">净值日期（示例）：2026-12-26</div></div></div>'+
+    '<div class="grid-3" style="margin-bottom:14px">'+
+      [['近 1 月 / 近 3 月','<span class="up">+1.2%</span> / <span class="up">+3.5%</span>'],['近 1 年收益 / 最大回撤','<span class="up">+8.6%</span> / <span class="down">-12.4%</span>'],['基金规模 / 管理费率','45.2 亿 / 1.20%']].map(function(k){return '<div class="idx-card"><div style="font-size:12px;color:var(--text3)">'+k[0]+'</div><div style="font-size:16px;font-weight:700;margin-top:4px" class="mono">'+k[1]+'</div></div>'}).join('')+'</div>'+
+    '<div style="font-size:13px;font-weight:600;margin-bottom:8px">前三大行业配置占比（据最近定期报告示例）</div>'+
+    [['制造业',28],['信息技术',19],['消费服务',12]].map(function(a){return '<div style="margin-bottom:8px;font-size:12.5px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>'+a[0]+'</span><strong>'+a[1]+'%</strong></div><div style="height:7px;background:#EEF2FA;border-radius:5px;overflow:hidden"><div style="width:'+(a[1]*3)+'%;height:100%;background:#6366F1;border-radius:5px"></div></div></div>'}).join('')+
+    '<div style="margin-top:12px;font-size:12px;color:var(--text2);background:#F8FAFC;padding:10px 12px;border-radius:8px">客观提示：近一年最大回撤为 12.4%（示例），持有过程可能出现阶段性浮亏。基金过往业绩不预示未来表现，投资需谨慎。</div></div>';
+  }
+  return tabs+inp+'<div class="grid-2" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div>'+inner+'</div>'+
+  panel('这张卡怎么用？','','<div style="font-size:13px;line-height:1.9;color:#334155">1. 客户问某只股票、ETF 或基金时，输入代码一键拉客观数据。<br><br>2. 可以直接把这张卡作为讲解底稿，配上你自己的判断口头讲给客户。<br><br>3. 所有数值标明数据日期，拿不准的数据宁可显示“暂缺”也不编。</div>')+'</div>';
+}
+
+function renderTools(){
+  var tabs='<div class="tabs" style="margin-bottom:14px"><button class="tab'+(state.toolTab==='text'?' active':'')+'" data-act="tTab" data-v="text">文案改写与提炼</button><button class="tab'+(state.toolTab==='csv'?' active':'')+'" data-act="tTab" data-v="csv">表格快速统计（真计算）</button></div>';
+  if(state.toolTab==='text'){
+    var left=panel('粘贴专业原文','把拗口的研报、公告或产品介绍粘贴进来',
+      '<textarea class="inp" id="srcText" style="width:100%;height:170px;line-height:1.7;resize:vertical">该产品主要配置于高等级固定收益类资产，通过久期调整与信用利差策略力争获取稳健回报，但市场环境变化可能导致净值波动，投资者需关注利率风险与信用风险。</textarea>'+
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-pri btn-sm" data-act="doText" data-m="plain">改成大白话</button><button class="btn btn-sm" data-act="doText" data-m="points">提炼 3 个要点</button><button class="btn btn-sm" data-act="doText" data-m="short">简短群发文案</button></div>');
+    var right=panel('生成草稿','敏感词初筛自动跑在后台',
+      '<div style="min-height:170px;background:var(--soft);border-radius:10px;padding:13px;font-size:13px;line-height:1.8;white-space:pre-wrap">'+esc(state.textOut)+'</div>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="tag tag-green">初筛：未检出保本/收益承诺词</span><button class="btn btn-pri btn-sm" data-act="copyTextOut">复制结果</button></div>');
+    return tabs+'<div class="grid-2">'+left+right+'</div>';
+  }
+  return tabs+'<div class="grid-2">'+
+  panel('粘贴表格内容（逗号分隔 CSV）','支持「分组列,数值列」直接统计分组均值；也可以随便改成你自己的数据试试',
+    '<textarea class="inp mono" id="csvInp" style="width:100%;height:170px;font-size:12.5px;line-height:1.7">组别,分数\n一组,80\n二组,65\n一组,90\n二组,75\n一组,70</textarea>'+
+    '<div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="btn btn-pri btn-sm" data-act="calcCsv">计算分组统计</button><span style="font-size:12px;color:var(--text3)">第一行必须是表头：组别列,数值列</span></div>')+
+  '<div id="csvResult" class="card"><div class="card-t" style="margin-bottom:10px">统计结果</div><div style="color:var(--text3);font-size:12.5px">点左侧「计算分组统计」，这里会真实算出每组条数、总分与平均分，以及重复组别数量（不是假数据，你可以改数字验算）。</div></div></div>';
+}
+
+var FILE_STATE={
+  libTab:'files',curFolder:'all',selId:1,page:1,scale:100,fontSize:14,sortCol:-1,sortDir:1,
+  folders:['全部资料','最近上传','产品资料','合规制度','投教素材','内部流程'],
+  files:[
+    {id:1,name:'投资者适当性与风险匹配要点.pdf',cat:'合规制度',size:'147 KB',date:'12-28',type:'pdfpages',pages:['sample_guide_p1.png','sample_guide_p2.png']},
+    {id:2,name:'公募基金基础知识一页通.pdf',cat:'产品资料',size:'104 KB',date:'12-28',type:'pdfpages',pages:['sample_fund_p1.png']},
+    {id:3,name:'理性投资宣传海报.png',cat:'投教素材',size:'88 KB',date:'12-28',type:'image',url:'sample_poster1.png'},
+    {id:4,name:'闲置资金打理常识图解.png',cat:'投教素材',size:'77 KB',date:'12-28',type:'image',url:'sample_poster2.png'},
+    {id:5,name:'团队日常工作流程与规范.md',cat:'内部流程',size:'3 KB',date:'12-27',type:'doc',content:'# 团队日常工作流程与规范（示例文档）\n\n这是一份用于测试在线文档预览的排版样例。正式使用时，你上传的文本或笔记会由工作台自动渲染成这样的阅读页面。\n\n## 一、晨间准备\n- 查看今日待跟进客户提醒，优先处理已到期的约定事项；\n- 阅读市场早报草稿，核对关键数据与出处后自行修改定稿；\n- 检查自选标的异动提醒，记录需要与客户同步的客观事实。\n\n## 二、资料使用与合规底线\n| 资料类型 | 使用前核对 | 注意事项 |\n|---|---|---|\n| 公司审核素材 | 核对审核编号与有效期 | 不擅自改动已审核心结论 |\n| 公开资讯摘要 | 核对来源与发布日期 | 过时观点先刷新再引用 |\n| 自制投教材料 | 检查风险揭示是否完整 | 不得出现保本收益承诺 |\n\n> 温馨提示：所有资料默认保存在本机电脑，不需要手动配置任何存储服务。重要文件请定期用系统备份功能备份。'},
+    {id:6,name:'客户服务记录汇总表.csv',cat:'内部流程',size:'1 KB',date:'12-26',type:'csv',content:'记录编号,服务类型,满意度评分,跟进次数\nJL-01,定投讲解,92,3\nJL-02,风险测评说明,88,2\nJL-03,规则咨询,95,1\nJL-04,季度回访,90,2\nJL-05,新户指引,86,4'},
+    {id:7,name:'交易所官网业务规则页（链接）',cat:'产品资料',size:'网页',date:'12-25',type:'link',url:'https://www.sse.com.cn/'}
+  ]
+};
+function typeBadge(f){
+  if(f.type==='pdfpages'||f.type==='pdfblob')return '<div class="ft-badge" style="background:#FFE4E6;color:#E11D48">PDF</div>';
+  if(f.type==='image')return '<div class="ft-badge" style="background:#DCFCE7;color:#16A34A">图片</div>';
+  if(f.type==='doc')return '<div class="ft-badge" style="background:#DBEAFE;color:#2563EB">文档</div>';
+  if(f.type==='csv')return '<div class="ft-badge" style="background:#E0F7FA;color:#0891B2">表格</div>';
+  return '<div class="ft-badge" style="background:#F3E8FF;color:#9333EA">链接</div>';
+}
+function mdHtml(md){
+  var lines=md.split('\n'),out='',inList=false,inTable=false;
+  function inline(t){return esc(t).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')}
+  for(var i=0;i<lines.length;i++){
+    var l=lines[i];
+    if(l.trim().indexOf('|')===0){
+      if(i+1<lines.length&&lines[i+1].trim().indexOf('|---')===0){
+        if(!inTable){out+='<table>';inTable=true;}
+        var cs=l.trim().replace(/^\||\|$/g,'').split('|');
+        out+='<tr>'+cs.map(function(c){return '<th>'+inline(c.trim())+'</th>'}).join('')+'</tr>';
+        i++;continue;
+      }else if(inTable){
+        var cs2=l.trim().replace(/^\||\|$/g,'').split('|');
+        out+='<tr>'+cs2.map(function(c){return '<td>'+inline(c.trim())+'</td>'}).join('')+'</tr>';continue;
+      }
+    }
+    if(inTable){out+='</table>';inTable=false;}
+    if(l.indexOf('- ' )===0){if(!inList){out+='<ul>';inList=true;}out+='<li>'+inline(l.slice(2))+'</li>';continue;}
+    if(inList){out+='</ul>';inList=false;}
+    if(l.indexOf('# ')===0)out+='<h1>'+inline(l.slice(2))+'</h1>';
+    else if(l.indexOf('## ')===0)out+='<h2>'+inline(l.slice(3))+'</h2>';
+    else if(l.indexOf('> ')===0)out+='<div class="tip">'+inline(l.slice(2))+'</div>';
+    else if(l.trim())out+='<p>'+inline(l)+'</p>';
+  }
+  if(inList)out+='</ul>';if(inTable)out+='</table>';
+  return out;
+}
+function parseCsv(c){
+  return c.trim().split(/\r?\n/).map(function(r){return r.split(',').map(function(x){return x.trim()})});
+}
+
+function renderViewer(){
+  var f=FILE_STATE.files.filter(function(x){return x.id===FILE_STATE.selId})[0];
+  if(!f)return '<div style="color:var(--text3);text-align:center;padding:80px 0">选择左侧任意资料即可在这里预览查看</div>';
+  var st=FILE_STATE;
+  var toolbar='';
+  if(f.type==='pdfpages'){
+    var n=f.pages.length;if(st.page>n)st.page=n;if(st.page<1)st.page=1;
+    toolbar='<button class="btn btn-sm" data-fact="prevPage">上一页</button><span style="font-size:12px;color:var(--text2);padding:0 4px">第 '+st.page+' / '+n+' 页</span><button class="btn btn-sm" data-fact="nextPage">下一页</button>'+
+      '<span style="width:6px"></span><button class="btn btn-sm" data-fact="zoomOut">缩小</button><button class="btn btn-sm" data-fact="zoomIn">放大</button>';
+    var imgs=f.pages.map(function(u,i){return '<button class="thumb-btn'+(i+1===st.page?' on':'')+'" data-fact="goPage" data-p="'+(i+1)+'" title="跳到第 '+(i+1)+' 页"><img src="'+u+'"></button>'}).join('');
+    return {bar:toolbar,body:'<img class="viewer-img" src="'+f.pages[st.page-1]+'" style="width:'+st.scale+'%;max-width:'+st.scale+'%" data-fact="fullImg" data-src="'+f.pages[st.page-1]+'" title="点击全屏放大">'+ (n>1?'<div class="thumb-strip">'+imgs+'</div>':'')+'<div style="font-size:11px;color:var(--text3);margin-top:8px">由真实 PDF 文件渲染页面 · 共 '+n+' 页</div>'};
+  }
+  if(f.type==='pdfblob'){
+    return {bar:'<button class="btn btn-sm" data-fact="openBlob">在新窗口打开原 PDF</button>',body:'<div style="font-size:12px;color:var(--text2);margin-bottom:6px;align-self:flex-start">正在使用浏览器内置阅读器预览你上传的 PDF；如果此处未显示，可点左上角“在新窗口打开原 PDF”。</div><embed src="'+f.url+'" type="application/pdf" style="width:100%;height:460px;border-radius:8px;background:#fff">'};
+  }
+  if(f.type==='image'){
+    toolbar='<button class="btn btn-sm" data-fact="zoomOut">缩小</button><button class="btn btn-sm" data-fact="zoomIn">放大</button><button class="btn btn-sm" data-fact="resetScale">适应窗口</button><span style="font-size:12px;color:var(--text3);margin-left:6px">（点击图片可全屏放大看细节）</span>';
+    var src=f.blobUrl||f.url;
+    return {bar:toolbar,body:'<img class="viewer-img" src="'+src+'" style="width:'+st.scale+'%;max-width:'+(st.scale>120?st.scale+'%':'100%')+'" data-fact="fullImg" data-src="'+src+'">'};
+  }
+  if(f.type==='doc'){
+    toolbar='<button class="btn btn-sm" data-fact="fontMinus">字号 -</button><span style="font-size:12px;color:var(--text2)">'+st.fontSize+'px</span><button class="btn btn-sm" data-fact="fontPlus">字号 +</button>';
+    return {bar:toolbar,body:'<div class="doc-paper" style="font-size:'+st.fontSize+'px;max-width:'+Math.round(st.fontSize*50)+'px">'+mdHtml(f.content||'')+'</div>'};
+  }
+  if(f.type==='csv'){
+    var rows=parseCsv(f.content||'');
+    var head=rows[0]||[],bodyRows=rows.slice(1);
+    if(st.sortCol>=0){bodyRows=bodyRows.slice().sort(function(a,b){var x=parseFloat(a[st.sortCol]),y=parseFloat(b[st.sortCol]);var cmp=(!isNaN(x)&&!isNaN(y))?(x-y):String(a[st.sortCol]).localeCompare(String(b[st.sortCol]),'zh-CN');return cmp*st.sortDir;});}
+    var th=head.map(function(h,i){return '<th data-fact="sortCsv" data-c="'+i+'" style="cursor:pointer">'+esc(h)+(st.sortCol===i?(st.sortDir>0?' ↑':' ↓'):'')+'</th>'}).join('');
+    var trs=bodyRows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c)+'</td>'}).join('')+'</tr>'}).join('');
+    return {bar:'<span style="font-size:12px;color:var(--text2)">共 '+(rows.length-1)+' 行数据 · 点击表头可升降序排序</span>',body:'<div style="width:100%;background:#fff;border-radius:8px;padding:12px;align-self:stretch"><table class="t"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></div>'};
+  }
+  return {bar:'<button class="btn btn-sm" data-fact="openLink" data-u="'+esc(f.url)+'">打开链接</button>',body:'<div class="doc-paper" style="max-width:520px;text-align:center;padding:40px"><div style="font-size:32px;margin-bottom:10px;color:#7C3AED">🔗</div><h2 style="border:none;text-align:center">'+esc(f.name)+'</h2><p style="color:var(--text3);word-break:break-all">'+esc(f.url)+'</p><p>收藏的网页资料。为保护浏览安全，网页链接在独立窗口或 WorkBuddy 内置浏览器中打开查看。</p><button class="btn btn-pri" data-fact="openLink" data-u="'+esc(f.url)+'">打开查看网页</button></div>'};
+}
+
+function renderLib(){
+  var lib=FILE_STATE;
+  var headTabs='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">'+
+    '<div class="tabs"><button class="tab'+(lib.libTab==='files'?' active':'')+'" data-fact="libTab" data-v="files">文件资料（在线预览查看）</button><button class="tab'+(lib.libTab==='tpl'?' active':'')+'" data-fact="libTab" data-v="tpl">模板库</button></div>'+
+    (lib.libTab==='files'?'<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="file" id="uploadFileInp" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.html" style="display:none"><button class="btn btn-pri btn-sm" data-fact="triggerUpload">+ 导入本机文件</button><button class="btn btn-sm" data-fact="newFolder">+ 新建分类</button><button class="btn btn-sm" data-fact="addLink">收藏网页链接</button></div>':'')+'</div>';
+
+  if(lib.libTab==='tpl'){
+    var docs=[
+      {t:'通用产品介绍说明模板',d:'2026-12-20'},
+      {t:'周度市场回顾与下周展望模板',d:'2026-12-22'},
+      {t:'客户活动邀约与通知模板',d:'2026-12-18'}
+    ];
+    return headTabs+'<div class="card">'+docs.map(function(d){
+      return '<div class="row"><div style="font-weight:600">'+d.t+'</div><div style="display:flex;gap:10px;align-items:center"><span style="font-size:12px;color:var(--text3)">'+d.d+'</span><button class="btn btn-soft btn-sm" data-act="useTpl" data-n="'+d.t+'">套用模板</button></div></div>';
+    }).join('')+'<div class="demo-note" style="margin-top:12px">模板和文件资料放在同一个资料管理模块里，方便统一查找。</div></div>';
+  }
+
+  var folderHtml=lib.folders.map(function(fd){
+    var key=fd==='全部资料'?'all':fd;
+    var cnt=fd==='全部资料'?lib.files.length:lib.files.filter(function(f){return f.cat===fd}).length;
+    return '<div class="f-item'+(lib.curFolder===key?' on':'')+'" data-fact="selFolder" data-v="'+esc(key)+'"><span>'+esc(fd)+'</span><span style="font-size:11px;opacity:.75">'+cnt+'</span></div>';
+  }).join('');
+
+  var q=state.libQ||'';
+  var list=lib.files.filter(function(f){return (lib.curFolder==='all'||f.cat===lib.curFolder)&&(!q||f.name.toLowerCase().indexOf(q.toLowerCase())>-1)});
+  var cards=list.map(function(f){
+    return '<div class="file-card'+(f.id===lib.selId?' on':'')+'" data-fact="selFile" data-id="'+f.id+'">'+
+    '<div style="display:flex;gap:10px;align-items:center"><div style="flex-shrink:0">'+typeBadge(f)+'</div><div style="min-width:0;flex:1"><div style="font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+esc(f.name)+'">'+esc(f.name)+'</div><div style="font-size:11px;color:var(--text3);margin-top:3px">'+f.cat+' · '+f.size+'</div></div></div></div>';
+  }).join('');
+
+  var v=renderViewer();
+  var selName=(lib.files.filter(function(x){return x.id===lib.selId})[0]||{}).name||'';
+  var rightHtml='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+
+    '<div style="font-weight:700;font-size:13.5px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(selName)+'">'+esc(selName||'预览')+'</div>'+
+    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+v.bar+'</div></div>'+
+    '<div class="viewer-stage">'+v.body+'</div>';
+
+  return headTabs+'<div class="lib-wrap">'+
+    '<div class="f-col-l"><div style="font-weight:700;font-size:13px;margin-bottom:8px;padding:0 6px">分类文件夹</div>'+folderHtml+'</div>'+
+    '<div class="f-col-m"><input class="inp" placeholder="搜索文件名…" value="'+esc(q)+'" data-lq="1" style="width:100%;margin-bottom:8px;padding:6px 10px;font-size:12.5px"><div style="font-size:11.5px;color:var(--text3);margin-bottom:6px;padding:0 4px">共 '+list.length+' 份资料</div><div style="overflow-y:auto;max-height:470px">'+cards+'</div></div>'+
+    '<div class="f-col-r">'+rightHtml+'</div></div>';
+}
+
+function openFullImage(src){
+  document.getElementById('mTitle').textContent='大图查看（点击关闭返回）';
+  document.getElementById('mBody').innerHTML='<img src="'+src+'" style="width:100%;display:block;border-radius:8px">';
+  document.querySelector('#mask .modal').style.maxWidth='960px';
+  document.getElementById('mask').classList.add('show');
+}
+
+document.addEventListener('change',function(e){
+  if(e.target.id==='uploadFileInp'){
+    var files=Array.prototype.slice.call(e.target.files||[]);
+    var cat=FILE_STATE.curFolder!=='all'&&FILE_STATE.curFolder!=='最近上传'?FILE_STATE.curFolder:'最近上传';
+    files.forEach(function(file){
+      var name=file.name,ext=(name.split('.').pop()||'').toLowerCase();
+      var size=file.size>1048576?(file.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(file.size/1024))+' KB';
+      var id=Date.now()+Math.floor(Math.random()*1000);
+      if(ext==='pdf'){
+        var url=URL.createObjectURL(file);
+        FILE_STATE.files.unshift({id:id,name:name,cat:cat,size:size,date:'刚刚',type:'pdfblob',url:url});
+        FILE_STATE.selId=id;FILE_STATE.curFolder='all';
+      }else if(['png','jpg','jpeg','webp','gif'].indexOf(ext)>-1){
+        var u2=URL.createObjectURL(file);
+        FILE_STATE.files.unshift({id:id,name:name,cat:cat,size:size,date:'刚刚',type:'image',blobUrl:u2});
+        FILE_STATE.selId=id;FILE_STATE.curFolder='all';
+      }else if(['txt','md','csv'].indexOf(ext)>-1){
+        (function(file,ext,name,size,cat){
+          var r=new FileReader();
+          r.onload=function(){
+            var fid=Date.now()+Math.floor(Math.random()*1000);
+            FILE_STATE.files.unshift({id:fid,name:name,cat:cat,size:size,date:'刚刚',type:ext==='csv'?'csv':'doc',content:String(r.result||'')});
+            FILE_STATE.selId=fid;FILE_STATE.curFolder='all';render();
+          };
+          r.readAsText(file,'UTF-8');
+        })(file,ext,name,size,cat);
+        return;
+      }else{
+        toast('该格式在网页里暂不支持直接预览，正式版会自动转换后展示');
+        return;
+      }
+    });
+    e.target.value='';render();toast('文件已导入资料库（预览页临时保存在浏览器内存中）');
+  }
+});
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-fact]');if(!b)return;
+  var a=b.getAttribute('data-fact'),v=b.getAttribute('data-v');
+  if(a==='libTab'){FILE_STATE.libTab=v;render();return;}
+  if(a==='triggerUpload'){document.getElementById('uploadFileInp').click();return;}
+  if(a==='selFolder'){FILE_STATE.curFolder=v;render();return;}
+  if(a==='selFile'){FILE_STATE.selId=parseInt(b.getAttribute('data-id'),10);FILE_STATE.page=1;FILE_STATE.scale=100;FILE_STATE.sortCol=-1;render();return;}
+  if(a==='prevPage'){FILE_STATE.page=Math.max(1,FILE_STATE.page-1);render();return;}
+  if(a==='nextPage'){FILE_STATE.page=FILE_STATE.page+1;render();return;}
+  if(a==='goPage'){FILE_STATE.page=parseInt(b.getAttribute('data-p'),10);render();return;}
+  if(a==='zoomIn'){FILE_STATE.scale=Math.min(220,FILE_STATE.scale+15);render();return;}
+  if(a==='zoomOut'){FILE_STATE.scale=Math.max(50,FILE_STATE.scale-15);render();return;}
+  if(a==='resetScale'){FILE_STATE.scale=100;render();return;}
+  if(a==='fontMinus'){FILE_STATE.fontSize=Math.max(12,FILE_STATE.fontSize-1);render();return;}
+  if(a==='fontPlus'){FILE_STATE.fontSize=Math.min(22,FILE_STATE.fontSize+1);render();return;}
+  if(a==='sortCsv'){var c=parseInt(b.getAttribute('data-c'),10);if(FILE_STATE.sortCol===c)FILE_STATE.sortDir*=-1;else{FILE_STATE.sortCol=c;FILE_STATE.sortDir=1;}render();return;}
+  if(a==='fullImg'){openFullImage(b.getAttribute('data-src'));return;}
+  if(a==='openLink'){window.open(b.getAttribute('data-u'),'_blank','noopener');return;}
+  if(a==='openBlob'){var f=FILE_STATE.files.filter(function(x){return x.id===FILE_STATE.selId})[0];if(f&&f.url)window.open(f.url,'_blank');return;}
+  if(a==='newFolder'){
+    document.getElementById('mTitle').textContent='新建资料分类';
+    document.getElementById('mBody').innerHTML='<div style="display:flex;gap:8px"><input class="inp" id="nfInp" placeholder="输入分类名称（如：市场周报存档）" style="flex:1"><button class="btn btn-pri" data-fact="saveFolder">创建</button></div>';
+    document.getElementById('mask').classList.add('show');return;
+  }
+  if(a==='saveFolder'){
+    var nm=document.getElementById('nfInp').value.trim();
+    if(nm&&FILE_STATE.folders.indexOf(nm)<0){FILE_STATE.folders.push(nm);FILE_STATE.curFolder=nm;}
+    document.getElementById('mask').classList.remove('show');render();toast('已新建分类');return;
+  }
+  if(a==='addLink'){
+    document.getElementById('mTitle').textContent='收藏网页链接';
+    document.getElementById('mBody').innerHTML='<div style="display:flex;flex-direction:column;gap:10px"><input class="inp" id="lkName" placeholder="链接名称（如：基金业协会投教专区）"><input class="inp" id="lkUrl" placeholder="完整网址 https://…" value="https://"><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-act="closeMask">取消</button><button class="btn btn-pri" data-fact="saveLink">收藏</button></div></div>';
+    document.getElementById('mask').classList.add('show');return;
+  }
+  if(a==='saveLink'){
+    var ln=document.getElementById('lkName').value.trim(),lu=document.getElementById('lkUrl').value.trim();
+    if(!ln||!/^https?:\/\//i.test(lu)){toast('请填写名称和正确的 http(s) 网址');return;}
+    var id=Date.now();FILE_STATE.files.unshift({id:id,name:ln,cat:'产品资料',size:'网页',date:'刚刚',type:'link',url:lu});
+    FILE_STATE.selId=id;FILE_STATE.curFolder='all';document.getElementById('mask').classList.remove('show');render();toast('已收藏链接');return;
+  }
+});
+
+function renderExt(){
+  var exts=[['净值/费率对比小工具','把两只基金摆在一起比历史回撤、费率和规模'],['会议纪要整理器','把电话或面谈记录整理成纪要和待办'],['打新日历提醒','新股新债申购日期汇总提醒']];
+  return '<div class="card" style="background:#F8FAFF;border-color:#E6ECFF"><div class="card-t" style="margin-bottom:4px">基础功能够用的话，这里完全不用管</div><div style="font-size:13px;color:var(--text2);line-height:1.7">上面 6 个基础模块是工作台自带的。以后如果你想要别的特殊功能，直接在你的 WorkBuddy 对话里告诉智能体“帮我加一个小工具”，或者去下面挑扩展功能装上就行，不会影响原来的 6 个基础功能。</div></div>'+
+  '<div class="grid-3">'+exts.map(function(e){
+    var on=state.extOn.indexOf(e[0])>-1;
+    return '<div class="card"><div style="font-weight:700;font-size:14px;margin-bottom:6px">'+e[0]+'</div><div style="font-size:12.5px;color:var(--text2);line-height:1.6;min-height:40px">'+e[1]+'</div><div style="margin-top:12px"><button class="'+(on?'btn':'btn-pri')+' btn-sm" data-act="toggleExt" data-n="'+e[0]+'">'+(on?'已添加（点击移除）':'添加这个扩展')+'</button></div></div>';
+  }).join('')+'</div>'+
+  '<div style="display:flex;justify-content:flex-end"><button class="btn btn-sm" data-act="openDevDoc">给智能体的扩展开发说明（一般不用看）</button></div>';
+}
+
+function render(){
+  document.querySelectorAll('#nav [data-view]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-view')===state.view)});
+  document.getElementById('extBtn').classList.toggle('active',state.view==='ext');
+  document.getElementById('tbTitle').textContent=TITLES[state.view]||'工作台';
+  var dueN=dueClients().length;
+  document.getElementById('dueBadge').textContent=dueN;
+  document.getElementById('topDueCnt').textContent=dueN;
+  var c=document.getElementById('main');
+  if(state.view==='home')c.innerHTML=renderHome();
+  else if(state.view==='clients')c.innerHTML=renderClients();
+  else if(state.view==='watch')c.innerHTML=renderWatch();
+  else if(state.view==='brief')c.innerHTML=renderBrief();
+  else if(state.view==='card')c.innerHTML=renderCard();
+  else if(state.view==='tools')c.innerHTML=renderTools();
+  else if(state.view==='lib')c.innerHTML=renderLib();
+  else if(state.view==='ext')c.innerHTML=renderExt();
+}
+
+function datePlus(days){
+  var d=new Date('2026-12-28T00:00:00');d.setDate(d.getDate()+days);
+  var m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
+  return d.getFullYear()+'-'+m+'-'+day;
+}
+
+document.getElementById('nav').addEventListener('click',function(e){var b=e.target.closest('[data-view]');if(b){state.view=b.getAttribute('data-view');render();}});
+document.getElementById('extBtn').addEventListener('click',function(){state.view='ext';render();});
+document.getElementById('mask').addEventListener('click',function(e){if(e.target.id==='mask')this.classList.remove('show')});
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&e.target.id==='quickLookupInp'){state.cardKw=e.target.value.trim();state.view='card';render();}
+  if(e.key==='Enter'&&e.target.id==='fuInput'){doFollow(parseInt(document.querySelector('[data-act="addFollow"]').getAttribute('data-id'),10));}
+});
+document.addEventListener('input',function(e){
+  if(e.target.getAttribute('data-lq')){state.libQ=e.target.value;render();var inp=document.querySelector('[data-lq]');if(inp){inp.focus();inp.setSelectionRange(state.libQ.length,state.libQ.length);}}
+});
+
+function doFollow(id){
+  var inp=document.getElementById('fuInput');var v=inp?inp.value.trim():'';
+  if(!v){toast('先写一句沟通内容再保存');return;}
+  var c=state.clients.filter(function(x){return x.id===id})[0];
+  c.logs.unshift({d:'刚刚（12-28）',t:v});c.last='2026-12-28';c.next=datePlus(7);
+  render();toast('跟进已记下，下次跟进日期自动排到 7 天后');
+}
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;
+  var act=b.getAttribute('data-act'),v=b.getAttribute('data-v'),id=b.getAttribute('data-id');
+  if(act==='closeMask'){document.getElementById('mask').classList.remove('show');document.querySelector('#mask .modal').style.maxWidth='680px';return;}
+  if(act==='toast'){toast(b.getAttribute('data-m'));return;}
+  if(act==='goView'){state.view=v;render();return;}
+  if(act==='goDue'){state.view='clients';state.clFilter='due';render();return;}
+  if(act==='goBrief'){state.view='brief';render();return;}
+  if(act==='openClient'){state.view='clients';state.clFilter='all';state.selClient=parseInt(id,10);render();return;}
+  if(act==='selClient'){state.selClient=parseInt(id,10);render();return;}
+  if(act==='clFilter'){state.clFilter=v;render();return;}
+  if(act==='quickLookup'){state.cardKw=(document.getElementById('quickLookupInp').value||'').trim();state.view='card';render();return;}
+
+  if(act==='setDate'){var nd=document.getElementById('nextDateInp').value;if(!nd){toast('请选择日期');return;}var c0=state.clients.filter(function(x){return x.id===parseInt(id,10)})[0];c0.next=nd;render();toast('下次跟进日期已改为 '+nd);}
+  if(act==='quickNext'){var c1=state.clients.filter(function(x){return x.id===parseInt(id,10)})[0];c1.next=datePlus(parseInt(b.getAttribute('data-days'),10));render();toast('已更新下次跟进日期为 '+c1.next);}
+  if(act==='addFollow'){doFollow(parseInt(id,10));}
+  if(act==='addClient'){
+    document.getElementById('mTitle').textContent='新建客户档案';
+    document.getElementById('mBody').innerHTML='<div style="display:flex;flex-direction:column;gap:10px"><input class="inp" id="ncName" placeholder="客户称呼或脱敏代号（如：王女士）"><select class="inp" id="ncLvl"><option>保守型</option><option selected>稳健型</option><option>积极型</option></select><input class="inp" id="ncTags" placeholder="标签（逗号分隔，如：基金定投,偏好稳健）"><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-act="closeMask">取消</button><button class="btn btn-pri" data-act="saveClient">保存</button></div></div>';
+    document.getElementById('mask').classList.add('show');
+  }
+  if(act==='saveClient'){
+    var nm=document.getElementById('ncName').value.trim();if(!nm){toast('请填称呼或代号');return;}
+    var tags=document.getElementById('ncTags').value.split(/[,，]/).map(function(s){return s.trim()}).filter(Boolean);
+    var newId=Date.now();
+    state.clients.unshift({id:newId,name:nm,lvl:document.getElementById('ncLvl').value,tags:tags.length?tags:['新建立档'],next:datePlus(7),last:'2026-12-28',memo:'新建客户档案。',logs:[{d:'刚刚',t:'建立客户基础档案。'}]});
+    state.selClient=newId;state.clFilter='all';document.getElementById('mask').classList.remove('show');render();toast('已新建客户档案');
+  }
+
+  if(act==='addWatch'){var w=document.getElementById('wAddInp').value.trim();if(!w){toast('请输入代码或名称');return;}state.watch.push({code:w,price:null,chg:null,demo:false});render();toast('已加入自选池');}
+  if(act==='rmWatch'){state.watch.splice(parseInt(b.getAttribute('data-i'),10),1);render();}
+  if(act==='setTh'){var t=parseFloat(document.getElementById('thInp').value);if(isNaN(t)||t<=0){toast('请输入大于 0 的数字');return;}state.threshold=t;render();toast('波动提醒阈值已设为 ±'+t+'%');}
+
+  if(act==='bVer'){state.briefVer=parseInt(v,10);render();}
+  if(act==='copyBrief'){copyTxt(BRIEF_VER[state.briefVer].t);toast('已复制「'+BRIEF_VER[state.briefVer].n+'」文案，核对后可手动发送');}
+  if(act==='regenBrief'){toast('正式版此处重新拉取实时新闻生成早报（当前为结构示例）');}
+  if(act==='topicSearch'){
+    var q=document.getElementById('topicInp').value.trim();if(!q){toast('请输入主题关键词');return;}
+    document.getElementById('topicRes').innerHTML='<div style="font-size:12px;color:var(--text2);margin-bottom:6px">关键词「'+esc(q)+'」近期公开资讯（结构示例，正式版实时检索）：</div>'+
+      [1,2,3].map(function(i){return '<div style="padding:9px 0;border-bottom:1px solid #F1F4F9"><div style="font-weight:600;font-size:12.5px">['+esc(q)+'] 相关行业动态与市场关注要点汇总（示例标题 '+i+'）</div><div style="font-size:11.5px;color:var(--text3);margin-top:3px">来源：公开财经媒体（示例） · 日期：2026-12-2'+(8-i)+'</div></div>'}).join('');
+  }
+
+  if(act==='cType'){state.cardType=v;render();}
+  if(act==='doCard'){state.cardKw=document.getElementById('cardKw').value.trim();render();toast('已按当前类型生成客观资料卡（当前展示结构演示）');}
+
+  if(act==='tTab'){state.toolTab=v;render();}
+  if(act==='doText'){
+    var src=(document.getElementById('srcText')||{}).value||'';
+    var m=b.getAttribute('data-m');
+    if(m==='plain')state.textOut='【通俗版】\n这个产品主要买信用比较好的债券类资产，目标是让钱稳一点增值。不过债券价格也会跟着市场利率上下波动，不是完全没风险，也不保证本金一点不少。买之前要先看自己能不能接受中间的小幅涨跌。\n\n（演示改写效果；正式版根据你粘贴的原文实时生成）';
+    else if(m==='points')state.textOut='【三个核心要点】\n1. 投向：主要投高等级固收类资产，风格偏稳健；\n2. 收益来源：票息收益 + 利率与信用利差变动带来的价差；\n3. 主要风险：市场利率上行时净值可能回撤，仍存在波动和信用风险，不保本。';
+    else state.textOut='简单说一句：这类固收产品追求的是“稳中求进”，但不是保本存款，利率变化时净值也会有小幅波动，适合能接受短期小浮亏、追求稳健的朋友了解 😊';
+    render();
+  }
+  if(act==='copyTextOut'){copyTxt(state.textOut);toast('已复制文案草稿');}
+  if(act==='calcCsv'){
+    var raw=document.getElementById('csvInp').value.trim();var lines=raw.split(/\r?\n/).filter(function(l){return l.trim()});
+    var groups={},bad=false,total=0;
+    for(var i=1;i<lines.length;i++){
+      var cols=lines[i].split(',');var key=(cols[0]||'').trim();var val=parseFloat(cols[1]);
+      if(!key||isNaN(val)){bad=true;break;}
+      if(!groups[key])groups[key]={n:0,sum:0};groups[key].n++;groups[key].sum+=val;total++;
+    }
+    var box=document.getElementById('csvResult');
+    if(bad||total===0){box.innerHTML='<div class="card-t" style="margin-bottom:8px">统计结果</div><div style="color:var(--danger)">格式有误：请保持每行两列「名称,数字」，第一行为表头。</div>';return;}
+    var keys=Object.keys(groups);
+    var trs=keys.map(function(k){var g=groups[k];return '<tr><td style="font-weight:600">'+esc(k)+'</td><td class="mono">'+g.n+'</td><td class="mono">'+g.sum+'</td><td class="mono" style="font-weight:700;color:var(--brand)">'+(g.sum/g.n).toFixed(2)+'</td></tr>'}).join('');
+    box.innerHTML='<div class="card-t" style="margin-bottom:6px">真实统计结果（本地即时算出）</div><div style="font-size:12px;color:var(--text2);margin-bottom:10px">有效数据行：<strong>'+total+'</strong> 行 ｜ 分组数：<strong>'+keys.length+'</strong> 组</div><table class="t"><thead><tr><th>组别</th><th>条数</th><th>合计</th><th>平均数</th></tr></thead><tbody>'+trs+'</tbody></table><div style="margin-top:10px"><button class="btn btn-sm" data-act="copyCsvRes">复制结果表</button></div>';
+  }
+  if(act==='copyCsvRes'){copyTxt(document.getElementById('csvResult').innerText);toast('统计结果已复制');}
+
+  if(act==='lCat'){state.libCat=v;render();}
+  if(act==='useTpl'){
+    var tn=b.getAttribute('data-n');
+    document.getElementById('mTitle').textContent='套用模板：'+tn;
+    document.getElementById('mBody').innerHTML='<div style="display:flex;flex-direction:column;gap:10px"><label style="font-size:12.5px">变量 A（称呼/主题）</label><input class="inp" id="tvA" value="各位客户"><label style="font-size:12.5px">变量 B（重点内容）</label><input class="inp" id="tvB" value="本周市场观点与风险提醒"><button class="btn btn-pri" data-act="renderTpl" data-n="'+esc(tn)+'">生成并复制</button></div>';
+    document.getElementById('mask').classList.add('show');
+  }
+  if(act==='renderTpl'){
+    var a=document.getElementById('tvA').value,bv=document.getElementById('tvB').value;
+    var out=b.getAttribute('data-n').indexOf('周度')>-1?('【本周回顾】'+a+'：'+bv+'。\n【风险提示】市场存在不确定性，历史走势不代表未来表现，供参考。'):(a+'您好！关于'+bv+'，为您整理如下要点供参考，市场有风险，请结合自身情况理性看待。');
+    copyTxt(out);document.getElementById('mask').classList.remove('show');toast('已生成套用文本并复制到剪贴板');
+  }
+
+  if(act==='toggleExt'){var n=b.getAttribute('data-n');var i=state.extOn.indexOf(n);if(i>-1){state.extOn.splice(i,1);toast('已移除扩展功能');}else{state.extOn.push(n);toast('已添加扩展功能，不影响 6 个基础模块');}render();}
+  if(act==='openDevDoc'){
+    document.getElementById('mTitle').textContent='扩展模块说明（仅开发时给智能体看）';
+    document.getElementById('mBody').innerHTML='<p>平时使用不需要看这里。当同事想加自己的模块时，只需在 WorkBuddy 对话里发下面这段话：</p><div class="demo-note" style="margin:10px 0;font-size:12.5px;color:#334155" id="devPromptText">我想在工作台里加一个扩展功能：【写清楚你想让它干什么】。请按照工作目录里《模块开发规范.md》的规则帮我做成一个小模块，做完自己测试好再告诉我，不要改动我现有的 6 个基础模块和我的数据。</div><div style="display:flex;justify-content:flex-end"><button class="btn btn-pri btn-sm" data-act="copyDev">复制这段话</button></div>';
+    document.getElementById('mask').classList.add('show');
+  }
+  if(act==='copyDev'){copyTxt(document.getElementById('devPromptText').innerText);toast('已复制扩展说明');}
+});
+
+render();
+</script>
+</body>
+</html>
