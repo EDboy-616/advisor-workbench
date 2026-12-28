@@ -1,0 +1,38 @@
+# 本地个人数据与实例配置（严禁提交到公开仓库）
+data/
+personal_data/
+my_config/
+config/
+output/
+outputs/
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials/
+tokens/
+
+# 安装包与构建产物
+*.zip
+dist/
+build/
+
+# 项目内部记忆与日志（保留在本地，不随公开仓库上传）
+.workbuddy/
+
+# Python 运行缓存
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
