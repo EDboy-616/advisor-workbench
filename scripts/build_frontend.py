@@ -381,11 +381,20 @@ MODAL_EVENTS_JS = r"""  /* ---------------- 扩展管理弹层事件 -----------
   }
 """
 
-LIB_UPLOAD_JS = r"""  function libHandleFile(file){
+LIB_UPLOAD_JS = r"""  function libUploadInto(kind){
+    if(libState.cat && libState.cat !== 'all' && libState.cat !== '__trash__') return libState.cat;
+    if(kind === 'image') return 'image';
+    if(kind === 'sheet') return 'sheet';
+    if(kind === 'link') return 'link';
+    return 'doc';
+  }
+  function libNextUploadId(){ libUpSeq += 1; return 'u' + Date.now() + '_' + libUpSeq; }
+  function libHandleFile(file){
     if(!file) return;
     var name = file.name || '未命名文件';
     var ext = (name.split('.').pop() || '').toLowerCase();
     var date = fmt(TODAY), meta = libFileSize(file.size || 0);
+    var keep = libState.cat !== 'all' && libState.cat !== '__trash__';
     toast('正在导入「' + name + '」…');
     var upP = fetch('/api/upload', { method:'POST', headers:{ 'X-File-Name': encodeURIComponent(name) }, body:file })
       .then(function(r){ return r.json(); })
@@ -396,12 +405,12 @@ LIB_UPLOAD_JS = r"""  function libHandleFile(file){
     var fail = function(err){ toast((err && err.message) || '导入没有成功，请稍后再试'); };
     if(['png','jpg','jpeg','webp','gif','bmp'].indexOf(ext) >= 0){
       upP.then(function(up){
-        libAddDoc({ id:'u' + Date.now(), name:name, kind:'image', cat:'image', date:date, meta:'图片 · ' + meta, src:up.url });
+        libAddDoc({ id:libNextUploadId(), name:name, kind:'image', cat:libUploadInto('image'), date:date, meta:'图片 · ' + meta, src:up.url }, keep);
         toast('已导入「' + name + '」，并打开预览');
       }).catch(fail);
     } else if(ext === 'pdf'){
       upP.then(function(up){
-        libAddDoc({ id:'u' + Date.now(), name:name, kind:'pdf-file', cat:'doc', date:date, meta:'PDF · ' + meta, url:up.url, fileId:up.id });
+        libAddDoc({ id:libNextUploadId(), name:name, kind:'pdf-file', cat:libUploadInto('doc'), date:date, meta:'PDF · ' + meta, url:up.url, fileId:up.id }, keep);
         toast('已导入「' + name + '」，并打开预览');
       }).catch(fail);
     } else if(ext === 'csv' || ext === 'tsv'){
@@ -416,9 +425,9 @@ LIB_UPLOAD_JS = r"""  function libHandleFile(file){
         var parsed = tlParseCsvRaw(content);
         if(parsed.ok){
           var rows = [parsed.headers].concat(parsed.rows);
-          libAddDoc({ id:'u' + Date.now(), name:name, kind:'csv', cat:'sheet', date:date, meta:'CSV · ' + parsed.rows.length + ' 行', rows:rows, fileId:up.id });
+          libAddDoc({ id:libNextUploadId(), name:name, kind:'csv', cat:libUploadInto('sheet'), date:date, meta:'CSV · ' + parsed.rows.length + ' 行', rows:rows, fileId:up.id }, keep);
         } else {
-          libAddDoc({ id:'u' + Date.now(), name:name, kind:'doc', cat:'sheet', date:date, meta:'表格文档 · ' + meta, title:name.replace(/\.[^.]+$/, ''), body:content, fileId:up.id });
+          libAddDoc({ id:libNextUploadId(), name:name, kind:'doc', cat:libUploadInto('sheet'), date:date, meta:'表格文档 · ' + meta, title:name.replace(/\.[^.]+$/, ''), body:content, fileId:up.id }, keep);
         }
         toast('已导入「' + name + '」，并打开预览');
       }).catch(fail);
@@ -431,12 +440,12 @@ LIB_UPLOAD_JS = r"""  function libHandleFile(file){
       });
       Promise.all([upP, textP2]).then(function(arr){
         var up = arr[0], content = arr[1];
-        libAddDoc({ id:'u' + Date.now(), name:name, kind:'doc', cat:'doc', date:date, meta:'文档 · ' + meta, title:name.replace(/\.[^.]+$/, ''), body:content, fileId:up.id });
+        libAddDoc({ id:libNextUploadId(), name:name, kind:'doc', cat:libUploadInto('doc'), date:date, meta:'文档 · ' + meta, title:name.replace(/\.[^.]+$/, ''), body:content, fileId:up.id }, keep);
         toast('已导入「' + name + '」，并打开预览');
       }).catch(fail);
     } else {
       upP.then(function(up){
-        libAddDoc({ id:'u' + Date.now(), name:name, kind:'unsupported', cat:'doc', date:date, meta:'文件 · ' + meta, url:up.url, fileId:up.id });
+        libAddDoc({ id:libNextUploadId(), name:name, kind:'unsupported', cat:libUploadInto('doc'), date:date, meta:'文件 · ' + meta, url:up.url, fileId:up.id }, keep);
         toast('已导入「' + name + '」，这份格式暂不支持页面内预览');
       }).catch(fail);
     }
@@ -550,6 +559,134 @@ VIEW_SWITCH_JS = r"""  function wbApplyView(name){
   }
 """
 
+# 资料管理 v2：类资源管理器的勾选、移动到、重命名、回收站与拖拽上传
+LIB_DEEP_JS = r"""  /* ---- 资料管理 v2：多选 / 移动到 / 重命名 / 回收站 ---- */
+  var libUpSeq = 0;
+  function libIsTrash(){ return libState.cat === '__trash__'; }
+  function libCatName(key){
+    for(var i = 0; i < libCats.length; i++){ if(libCats[i].key === key) return libCats[i].name; }
+    return key;
+  }
+  function libCheckedIds(){
+    if(!libState.checked) libState.checked = {};
+    return Object.keys(libState.checked).filter(function(id){ return libState.checked[id]; });
+  }
+  function libPruneChecked(){
+    if(!libState.checked) libState.checked = {};
+    var vis = {};
+    libVisibleDocs().forEach(function(d){ vis[d.id] = 1; });
+    Object.keys(libState.checked).forEach(function(id){ if(!vis[id]) delete libState.checked[id]; });
+  }
+  function libRenderBar(){
+    var bar = document.getElementById('libBar'); if(!bar) return;
+    var n = libCheckedIds().length, trash = libIsTrash();
+    var tip = document.getElementById('libBarTip');
+    if(tip) tip.textContent = n ? ('已选 ' + n + ' 项') : '勾选资料后可操作';
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-lib-act]'), function(b){
+      var a = b.getAttribute('data-lib-act');
+      b.hidden = trash ? (a !== 'restore') : (a === 'restore');
+      b.disabled = (a === 'rename') ? n !== 1 : n < 1;
+    });
+  }
+  function libDoAct(act){
+    var ids = libCheckedIds();
+    if(!ids.length){ toast('先勾选要操作的资料'); return; }
+    if(act === 'rename'){
+      if(ids.length !== 1){ toast('一次只能重命名一份资料'); return; }
+      libOpenRename(ids[0]); return;
+    }
+    if(act === 'move'){ libOpenMove(ids); return; }
+    if(act === 'delete'){ libOpenDelete(ids); return; }
+    if(act === 'restore'){
+      var n = 0;
+      ids.forEach(function(id){ var d = libDocById(id); if(d && d.deleted){ delete d.deleted; delete d.deletedAt; n++; } });
+      libState.checked = {};
+      libRenderCats(); libRenderList(); WB.saveLibrary();
+      toast('已还原 ' + n + ' 份资料');
+      return;
+    }
+  }
+  function libOpenRename(id){
+    var d = libDocById(id); if(!d) return;
+    var html = '<form class="ext-form" id="libRenameForm" data-lib-id="' + esc(id) + '">' +
+      '<div class="ext-field"><label for="libRenameInput">资料名称</label><input id="libRenameInput" type="text" maxlength="80" value="' + esc(d.name) + '"></div>' +
+      '<div class="ext-modal-actions"><button class="cx-ghost" type="button" data-ext-modal-close>取消</button><button class="cx-primary" type="submit">保存名称</button></div>' +
+      '</form>';
+    openExtModal('重命名资料', html, '');
+    var inp = document.getElementById('libRenameInput');
+    if(inp){ try{ inp.focus(); inp.select(); }catch(e){} }
+  }
+  function libOpenMove(ids){
+    var opts = libCats.filter(function(c){ return c.key !== 'all'; }).map(function(c){
+      return '<option value="' + esc(c.key) + '">' + esc(c.name) + '</option>';
+    }).join('');
+    var html = '<form class="ext-form" id="libMoveForm">' +
+      '<div class="ext-field"><label for="libMoveSelect">移动到哪个文件夹</label><select id="libMoveSelect">' + opts + '</select></div>' +
+      '<p class="ext-modal-hint">已勾选 ' + ids.length + ' 份资料，会一起移过去。</p>' +
+      '<div class="ext-modal-actions"><button class="cx-ghost" type="button" data-ext-modal-close>取消</button><button class="cx-primary" type="submit">移动到</button></div>' +
+      '</form>';
+    openExtModal('移动资料', html, '');
+    var sel = document.getElementById('libMoveSelect');
+    var cur = libDocById(ids[0]);
+    if(sel && cur){
+      for(var i = 0; i < sel.options.length; i++){ if(sel.options[i].value === cur.cat) sel.selectedIndex = i; }
+      try{ sel.focus(); }catch(e){}
+    }
+  }
+  function libOpenDelete(ids){
+    var html = '<form class="ext-form" id="libDelForm">' +
+      '<p class="ext-modal-hint">把这 ' + ids.length + ' 份资料移入回收站？</p>' +
+      '<p class="ext-modal-hint">资料不会马上消失，之后可以在左侧「回收站」里还原。</p>' +
+      '<div class="ext-modal-actions"><button class="cx-ghost" type="button" data-ext-modal-close>取消</button><button class="cx-primary" type="submit">移入回收站</button></div>' +
+      '</form>';
+    openExtModal('删除资料', html, '');
+  }
+  function libBindModalForms(){
+    var em = document.getElementById('extModal'); if(!em) return;
+    em.addEventListener('submit', function(e){
+      if(e.target.id === 'libRenameForm'){
+        e.preventDefault();
+        var id = e.target.getAttribute('data-lib-id');
+        var d = libDocById(id); if(!d) return;
+        var inp = document.getElementById('libRenameInput');
+        var nm = inp ? inp.value.trim() : '';
+        if(!nm){ toast('名称不能为空'); if(inp) inp.focus(); return; }
+        var autoTitle = d.title && d.title === String(d.name || '').replace(/\.[^.]+$/, '');
+        d.name = nm;
+        if(autoTitle) d.title = nm.replace(/\.[^.]+$/, '');
+        closeExtModal();
+        libRenderCats(); libRenderList(); WB.saveLibrary();
+        toast('已改名为「' + nm + '」');
+        return;
+      }
+      if(e.target.id === 'libMoveForm'){
+        e.preventDefault();
+        var sel = document.getElementById('libMoveSelect');
+        var target = sel ? sel.value : '';
+        if(!target){ toast('先选一个文件夹'); return; }
+        var ids = libCheckedIds(), n = 0;
+        ids.forEach(function(id){ var d = libDocById(id); if(d && d.cat !== target){ d.cat = target; n++; } });
+        var tn = libCatName(target);
+        closeExtModal();
+        libState.checked = {};
+        libRenderCats(); libRenderList(); WB.saveLibrary();
+        toast('已把 ' + n + ' 份资料移动到「' + tn + '」');
+        return;
+      }
+      if(e.target.id === 'libDelForm'){
+        e.preventDefault();
+        var ids2 = libCheckedIds(), n2 = 0;
+        ids2.forEach(function(id){ var d = libDocById(id); if(d && !d.deleted){ d.deleted = true; d.deletedAt = fmt(TODAY); n2++; } });
+        closeExtModal();
+        libState.checked = {};
+        libRenderCats(); libRenderList(); WB.saveLibrary();
+        toast('已把 ' + n2 + ' 份资料移入回收站');
+        return;
+      }
+    });
+  }
+"""
+
 
 def transform(theme, html):
     # 1. 基础清理：去掉外链字体、示例日期、原型/演示措辞
@@ -609,6 +746,20 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
 ::view-transition-old(wb-rail){animation:none;opacity:0}
 ::view-transition-new(wb-rail){animation:none;opacity:1}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.view.view-fade-in{animation:none!important}}
+/* 资料管理 v2：类资源管理器的勾选、工具条、回收站与拖拽上传 */
+.lib-bar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.lib-bar-btn{height:27px;padding:0 9px;border:1px solid var(--nv-line);border-radius:var(--nv-radius-input);background:var(--nv-ghost-bg,transparent);color:var(--nv-ink-2);font-family:var(--nv-font);font-size:10.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:.16s}
+.lib-bar-btn:hover:not(:disabled){border-color:var(--nv-accent);color:var(--nv-accent);background:var(--nv-accent-soft)}
+.lib-bar-btn:disabled{opacity:.38;cursor:default}
+.lib-bar-btn[hidden]{display:none!important}
+.lib-bar-tip{margin-left:auto;font-size:10px;color:var(--nv-ink-3);white-space:nowrap}
+.lib-check{flex:none;width:16px;height:16px;margin-top:8px;padding:0;border:1.5px solid var(--nv-line-2,#c8c0b0);border-radius:4px;background:transparent;color:#fff;font-size:9.5px;line-height:1;display:grid;place-items:center;cursor:pointer;transition:.15s;font-family:var(--nv-font)}
+.lib-check:hover{border-color:var(--nv-accent)}
+.lib-check.on{background:var(--nv-accent);border-color:var(--nv-accent);color:#fff}
+.lib-item.checked{background:var(--nv-accent-soft)}
+.lib-cat-sep{height:1px;background:var(--nv-line);margin:6px 2px}
+.lib-dragging{position:relative}
+.lib-dragging::after{content:"松开鼠标，把文件上传到当前文件夹";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--nv-accent-soft);border:2px dashed var(--nv-accent);border-radius:var(--nv-radius-card);color:var(--nv-accent);font:600 14px var(--nv-font);z-index:30;pointer-events:none}
 </style>
 """
     html = rep(html, '</head>', prod_css + '</head>')
@@ -667,7 +818,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
     # 7. 资料库：导入落盘、分类/模板保存、降级文件打开
     html = rep(html,
                "  function libAddDoc(doc){\n    libDocs.unshift(doc);\n    libState.cat = 'all'; libState.search = ''; libState.selectedId = doc.id;\n    libResetViewer();\n    var search = document.getElementById('libSearch'); if(search) search.value = '';\n    libShowTab('docs');\n    libRenderCats(); libRenderList();\n  }",
-               "  function libAddDoc(doc){\n    libDocs.unshift(doc);\n    libState.cat = 'all'; libState.search = ''; libState.selectedId = doc.id;\n    libResetViewer();\n    var search = document.getElementById('libSearch'); if(search) search.value = '';\n    libShowTab('docs');\n    libRenderCats(); libRenderList();\n    WB.saveLibrary();\n  }",
+               "  function libAddDoc(doc, keepCat){\n    libDocs.unshift(doc);\n    if(!keepCat){ libState.cat = 'all'; libState.search = '';\n      var search = document.getElementById('libSearch'); if(search) search.value = ''; }\n    libState.selectedId = doc.id;\n    libResetViewer();\n    libShowTab('docs');\n    libRenderCats(); libRenderList();\n    WB.saveLibrary();\n  }",
                label='libAddDoc')
     new_html, n = re.subn(r"  function libHandleFile\(file\)\{.*?\n  \}\n(?=  function tplPlaceholders\(body\)\{)",
                           lambda m: LIB_UPLOAD_JS + "\n", html, count=1, flags=re.S)
@@ -750,6 +901,220 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
   }
 """
     html = rep(html, old_show_view, VIEW_SWITCH_JS, label='showView')
+
+    # 12. 资料管理 v2：类资源管理器（多选 / 移动到 / 重命名 / 删除进回收站 / 拖拽上传）
+    html = rep(html,
+               "  var libState = {tab:'docs', cat:'all', search:'', selectedId:'d1', pdfPage:0, zoom:1, font:'m', csvSortKey:null, csvSortDir:1};",
+               "  var libState = {tab:'docs', cat:'all', search:'', selectedId:'d1', pdfPage:0, zoom:1, font:'m', csvSortKey:null, csvSortDir:1, checked:{}};",
+               label='libState')
+    html = rep(html,
+               """  function libVisibleDocs(){
+    var q = (libState.search || '').toLowerCase();
+    return libDocs.filter(function(d){
+      var okCat = libState.cat === 'all' || d.cat === libState.cat;
+      var okSearch = !q || (d.name || '').toLowerCase().indexOf(q) >= 0;
+      return okCat && okSearch;
+    });
+  }""",
+               """  function libVisibleDocs(){
+    var q = (libState.search || '').toLowerCase();
+    var trash = libState.cat === '__trash__';
+    return libDocs.filter(function(d){
+      if(trash) return !!d.deleted && (!q || (d.name || '').toLowerCase().indexOf(q) >= 0);
+      if(d.deleted) return false;
+      var okCat = libState.cat === 'all' || d.cat === libState.cat;
+      var okSearch = !q || (d.name || '').toLowerCase().indexOf(q) >= 0;
+      return okCat && okSearch;
+    });
+  }""",
+               label='libVisibleDocs')
+    html = rep(html,
+               """  function libRenderCats(){
+    var box = document.getElementById('libCats'); if(!box) return;
+    box.innerHTML = libCats.map(function(c){
+      var n = c.key === 'all' ? libDocs.length : libDocs.filter(function(d){ return d.cat === c.key; }).length;
+      return '<button class="lib-cat' + (libState.cat === c.key ? ' on' : '') + '" type="button" data-lib-cat="' + esc(c.key) + '">' +
+        '<span>' + esc(c.name) + (c.custom ? ' <span class="lib-cat-tag">自建</span>' : '') + '</span><em>' + n + '</em></button>';
+    }).join('');
+  }""",
+               """  function libRenderCats(){
+    var box = document.getElementById('libCats'); if(!box) return;
+    var live = libDocs.filter(function(d){ return !d.deleted; });
+    var html = libCats.map(function(c){
+      var n = c.key === 'all' ? live.length : live.filter(function(d){ return d.cat === c.key; }).length;
+      return '<button class="lib-cat' + (libState.cat === c.key ? ' on' : '') + '" type="button" data-lib-cat="' + esc(c.key) + '">' +
+        '<span>' + esc(c.name) + (c.custom ? ' <span class="lib-cat-tag">自建</span>' : '') + '</span><em>' + n + '</em></button>';
+    }).join('');
+    var trashN = libDocs.filter(function(d){ return d.deleted; }).length;
+    html += '<div class="lib-cat-sep"></div><button class="lib-cat lib-cat-trash' + (libState.cat === '__trash__' ? ' on' : '') + '" type="button" data-lib-cat="__trash__"><span>回收站</span><em>' + trashN + '</em></button>';
+    box.innerHTML = html;
+  }""",
+               label='libRenderCats')
+    html = rep(html,
+               """  function libRenderList(){
+    var listBox = document.getElementById('libList'); if(!listBox) return;
+    var list = libVisibleDocs();
+    var countEl = document.getElementById('libListCount');
+    if(countEl) countEl.textContent = '共 ' + list.length + ' 份';
+    var selectedVisible = list.some(function(d){ return d.id === libState.selectedId; });
+    if(!selectedVisible){
+      libState.selectedId = list.length ? list[0].id : '';
+      libResetViewer();
+    }
+    if(!list.length){
+      var msg = libState.search ? '没有找到匹配的资料，换个关键词试试。' : '这个分类下还没有资料，点右上角「导入本机文件」试试。';
+      listBox.innerHTML = '<div class="tl-empty">' + msg + '</div>';
+      libRenderPreview();
+      return;
+    }
+    listBox.innerHTML = list.map(function(d){
+      return '<button class="lib-item' + (d.id === libState.selectedId ? ' on' : '') + '" type="button" data-lib-doc="' + esc(d.id) + '">' +
+        '<span class="lib-item-ic">' + esc(libIconFor(d.kind)) + '</span>' +
+        '<span class="lib-item-main"><span class="lib-item-name">' + esc(d.name) + '</span>' +
+        '<span class="lib-item-meta">' + esc(d.meta || libKindLabel(d.kind)) + ' · ' + esc(d.date || '') + '</span></span></button>';
+    }).join('');
+    libRenderPreview();
+  }""",
+               """  function libRenderList(){
+    var listBox = document.getElementById('libList'); if(!listBox) return;
+    libPruneChecked();
+    var list = libVisibleDocs();
+    var trash = libState.cat === '__trash__';
+    var countEl = document.getElementById('libListCount');
+    if(countEl) countEl.textContent = (trash ? '回收站 · ' : '') + '共 ' + list.length + ' 份';
+    var selectedVisible = list.some(function(d){ return d.id === libState.selectedId; });
+    if(!selectedVisible){
+      libState.selectedId = list.length ? list[0].id : '';
+      libResetViewer();
+    }
+    libRenderBar();
+    if(!list.length){
+      var msg = libState.search ? '没有找到匹配的资料，换个关键词试试。' : (trash ? '回收站是空的。' : '这个分类下还没有资料，点右上角「上传文件」或把文件拖进来试试。');
+      listBox.innerHTML = '<div class="tl-empty">' + msg + '</div>';
+      libRenderPreview();
+      return;
+    }
+    listBox.innerHTML = list.map(function(d){
+      var ck = !!libState.checked[d.id];
+      return '<div class="lib-item' + (d.id === libState.selectedId ? ' on' : '') + (ck ? ' checked' : '') + '" data-lib-doc="' + esc(d.id) + '">' +
+        '<button class="lib-check' + (ck ? ' on' : '') + '" type="button" data-lib-check="' + esc(d.id) + '" aria-label="勾选资料" aria-pressed="' + (ck ? 'true' : 'false') + '">' + (ck ? '✓' : '') + '</button>' +
+        '<span class="lib-item-ic">' + esc(libIconFor(d.kind)) + '</span>' +
+        '<span class="lib-item-main"><span class="lib-item-name">' + esc(d.name) + '</span>' +
+        '<span class="lib-item-meta">' + esc(d.meta || libKindLabel(d.kind)) + ' · ' + esc(d.date || '') + '</span></span></div>';
+    }).join('');
+    libRenderPreview();
+  }""",
+               label='libRenderList')
+    html = rep(html,
+               """    var root = document.getElementById('view-lib');
+    var pView = document.getElementById('libPreview');
+    if(root){
+      root.addEventListener('click', function(e){""",
+               """    var root = document.getElementById('view-lib');
+    var pView = document.getElementById('libPreview');
+    libBindModalForms();
+    if(root){
+      ['dragenter','dragover'].forEach(function(ev){
+        root.addEventListener(ev, function(e){ e.preventDefault(); root.classList.add('lib-dragging'); });
+      });
+      root.addEventListener('dragleave', function(e){ if(e.target === root || !root.contains(e.relatedTarget)) root.classList.remove('lib-dragging'); });
+      root.addEventListener('drop', function(e){
+        e.preventDefault(); root.classList.remove('lib-dragging');
+        var fs = e.dataTransfer && e.dataTransfer.files ? Array.prototype.slice.call(e.dataTransfer.files) : [];
+        if(!fs.length) return;
+        fs.forEach(function(f){ libHandleFile(f); });
+        toast('正在上传 ' + fs.length + ' 个文件…');
+      });
+      root.addEventListener('click', function(e){""",
+               label='libInit head')
+    html = rep(html,
+               """        var cat = e.target.closest('[data-lib-cat]');
+        if(cat){
+          libState.cat = cat.getAttribute('data-lib-cat');
+          libState.search = '';
+          var si = document.getElementById('libSearch'); if(si) si.value = '';
+          libRenderCats(); libRenderList();
+          return;
+        }""",
+               """        var cat = e.target.closest('[data-lib-cat]');
+        if(cat){
+          libState.cat = cat.getAttribute('data-lib-cat');
+          libState.search = ''; libState.checked = {};
+          var si = document.getElementById('libSearch'); if(si) si.value = '';
+          libRenderCats(); libRenderList();
+          return;
+        }""",
+               label='lib cat click')
+    html = rep(html,
+               """        var docItem = e.target.closest('[data-lib-doc]');
+        if(docItem){
+          libState.selectedId = docItem.getAttribute('data-lib-doc');
+          libResetViewer();
+          libRenderList();
+          return;
+        }""",
+               """        var ck = e.target.closest('[data-lib-check]');
+        if(ck){
+          var cid = ck.getAttribute('data-lib-check');
+          if(libState.checked[cid]) delete libState.checked[cid]; else libState.checked[cid] = 1;
+          libRenderList();
+          return;
+        }
+        var actBtn = e.target.closest('[data-lib-act]');
+        if(actBtn){ libDoAct(actBtn.getAttribute('data-lib-act')); return; }
+        var docItem = e.target.closest('[data-lib-doc]');
+        if(docItem){
+          libState.selectedId = docItem.getAttribute('data-lib-doc');
+          libResetViewer();
+          libRenderList();
+          return;
+        }""",
+               label='lib doc click')
+    html = rep(html,
+               """        if(e.target.id === 'libSearch'){
+          libState.search = e.target.value.trim();
+          libRenderList();
+        }""",
+               """        if(e.target.id === 'libSearch'){
+          libState.search = e.target.value.trim();
+          libState.checked = {};
+          libRenderList();
+        }""",
+               label='lib search input')
+    html = rep(html,
+               """        if(e.target.id === 'libFile'){
+          var f = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if(f) libHandleFile(f);
+        }""",
+               """        if(e.target.id === 'libFile'){
+          var fs = e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+          e.target.value = '';
+          fs.forEach(function(f){ libHandleFile(f); });
+        }""",
+               label='lib file change')
+    html = rep(html,
+               '  function tplPlaceholders(body){',
+               LIB_DEEP_JS + '  function tplPlaceholders(body){',
+               label='lib deep inject')
+    html = rep(html,
+               '<button class="tl-btn tl-btn-ghost" type="button" id="libImportBtn">导入本机文件</button>',
+               '<button class="tl-btn tl-btn-ghost" type="button" id="libImportBtn">上传文件</button>',
+               label='lib import btn')
+    html = rep(html,
+               '<input id="libFile" type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.doc,.docx,.ppt,.pptx,.xls,.xlsx">',
+               '<input id="libFile" type="file" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.doc,.docx,.ppt,.pptx,.xls,.xlsx">',
+               label='lib file multiple')
+    html = rep(html,
+               '<div class="lib-list-head"><span id="libListCount">共 0 份</span><span class="lib-list-tip">文件存本机</span></div>',
+               '<div class="lib-bar" id="libBar">'
+               '<button class="lib-bar-btn" type="button" data-lib-act="move">移动到…</button>'
+               '<button class="lib-bar-btn" type="button" data-lib-act="rename">重命名</button>'
+               '<button class="lib-bar-btn" type="button" data-lib-act="delete">删除</button>'
+               '<button class="lib-bar-btn" type="button" data-lib-act="restore">还原</button>'
+               '<span class="lib-bar-tip" id="libBarTip">勾选资料后可操作</span>'
+               '</div>\n            <div class="lib-list-head"><span id="libListCount">共 0 份</span><span class="lib-list-tip">文件存本机</span></div>',
+               label='lib bar html')
 
     # 11. 初始化：改为从本机服务加载并渲染
     old_init = """  /* ---------------- 初始化 ---------------- */
