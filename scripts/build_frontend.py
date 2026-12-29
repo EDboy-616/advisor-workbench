@@ -641,6 +641,89 @@ LIB_DEEP_JS = r"""  /* ---- 资料管理 v2：多选 / 移动到 / 重命名 / �
       '</form>';
     openExtModal('删除资料', html, '');
   }
+  function libCatByKey(k){
+    for(var i = 0; i < libCats.length; i++){ if(libCats[i].key === k) return libCats[i]; }
+    return null;
+  }
+  function libRenderCatOps(){
+    var ops = document.getElementById('libCatOps'); if(!ops) return;
+    var c = libCatByKey(libState.cat);
+    var isSpecial = !c || c.key === 'all' || c.key === '__trash__';
+    ops.hidden = isSpecial;
+    if(isSpecial) return;
+    var del = ops.querySelector('[data-lib-catop="delete"]');
+    if(del) del.hidden = !(c.custom && c.key !== 'uncat');
+  }
+  function libCatOp(act){
+    var c = libCatByKey(libState.cat);
+    if(!c || c.key === 'all' || c.key === '__trash__') return;
+    if(act === 'rename'){
+      var html = '<form class="ext-form" id="libCatRenameForm" data-lib-cat-key="' + esc(c.key) + '">' +
+        '<div class="ext-field"><label for="libCatRenameInput">文件夹名称</label><input id="libCatRenameInput" type="text" maxlength="12" value="' + esc(c.name) + '"></div>' +
+        '<div class="ext-modal-actions"><button class="cx-ghost" type="button" data-ext-modal-close>取消</button><button class="cx-primary" type="submit">保存名称</button></div></form>';
+      openExtModal('重命名文件夹', html, '');
+      var inp = document.getElementById('libCatRenameInput');
+      if(inp){ try{ inp.focus(); inp.select(); }catch(e){} }
+      return;
+    }
+    if(act === 'delete'){
+      if(!(c.custom && c.key !== 'uncat')){ toast('这个文件夹不能删除'); return; }
+      var childCount = libCats.filter(function(x){ return x.parent === c.key; }).length;
+      if(childCount){ toast('这个文件夹里还有子文件夹，先移走或删掉它们'); return; }
+      var docsN = libDocs.filter(function(d){ return !d.deleted && d.cat === c.key; }).length;
+      var tip = docsN ? ('里面的 ' + docsN + ' 份资料会移到「未分类」，不会被删除。') : '这个文件夹是空的。';
+      var html2 = '<form class="ext-form" id="libCatDelForm" data-lib-cat-key="' + esc(c.key) + '">' +
+        '<p class="ext-modal-hint">删除文件夹「' + esc(c.name) + '」？</p>' +
+        '<p class="ext-modal-hint">' + tip + '</p>' +
+        '<div class="ext-modal-actions"><button class="cx-ghost" type="button" data-ext-modal-close>取消</button><button class="cx-primary" type="submit">删除文件夹</button></div></form>';
+      openExtModal('删除文件夹', html2, '');
+      return;
+    }
+  }
+  function libBindListDrag(){
+    var listEl = document.getElementById('libList'); if(!listEl) return;
+    if(listEl.getAttribute('data-libdrag')) return;
+    listEl.setAttribute('data-libdrag', '1');
+    var drag = null;
+    listEl.addEventListener('mousedown', function(e){
+      if(e.button !== 0) return;
+      if(e.target.closest('.lib-check')) return;
+      var item = e.target.closest('[data-lib-doc]'); if(!item) return;
+      drag = { startId: item.getAttribute('data-lib-doc'), moved: false, x: e.clientX, y: e.clientY, base: null, lastRange: '' };
+    });
+    document.addEventListener('mousemove', function(e){
+      if(!drag) return;
+      if(!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
+      if(!drag.moved){
+        drag.moved = true;
+        drag.base = {};
+        Object.keys(libState.checked || {}).forEach(function(k){ if(libState.checked[k]) drag.base[k] = 1; });
+      }
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      var row = el && el.closest ? el.closest('#libList [data-lib-doc]') : null;
+      if(!row) return;
+      var list = libVisibleDocs(), i0 = -1, i1 = -1;
+      for(var i = 0; i < list.length; i++){ if(list[i].id === drag.startId) i0 = i; if(list[i].id === row.getAttribute('data-lib-doc')) i1 = i; }
+      if(i0 < 0 || i1 < 0) return;
+      var a = Math.min(i0, i1), b = Math.max(i0, i1);
+      var rangeKey = a + '-' + b;
+      if(rangeKey === drag.lastRange) return;
+      drag.lastRange = rangeKey;
+      libState.checked = {};
+      Object.keys(drag.base).forEach(function(k){ libState.checked[k] = 1; });
+      for(var j = a; j <= b; j++) libState.checked[list[j].id] = 1;
+      libRenderList();
+      e.preventDefault();
+    });
+    document.addEventListener('mouseup', function(){
+      if(!drag) return;
+      if(drag.moved){
+        libState.suppressDocClick = true;
+        window.setTimeout(function(){ libState.suppressDocClick = false; }, 80);
+      }
+      drag = null;
+    });
+  }
   function libBindModalForms(){
     var em = document.getElementById('extModal'); if(!em) return;
     em.addEventListener('submit', function(e){
@@ -681,6 +764,35 @@ LIB_DEEP_JS = r"""  /* ---- 资料管理 v2：多选 / 移动到 / 重命名 / �
         libState.checked = {};
         libRenderCats(); libRenderList(); WB.saveLibrary();
         toast('已把 ' + n2 + ' 份资料移入回收站');
+        return;
+      }
+      if(e.target.id === 'libCatRenameForm'){
+        e.preventDefault();
+        var rk = e.target.getAttribute('data-lib-cat-key');
+        var rc = libCatByKey(rk); if(!rc) return;
+        var rinp = document.getElementById('libCatRenameInput');
+        var rnm = rinp ? rinp.value.trim() : '';
+        if(!rnm){ toast('文件夹名称不能为空'); if(rinp) rinp.focus(); return; }
+        if(libCats.some(function(x){ return x.key !== rc.key && x.name === rnm && (x.parent || '') === (rc.parent || ''); })){ toast('同一层已经有同名文件夹了'); if(rinp) rinp.focus(); return; }
+        rc.name = rnm;
+        closeExtModal();
+        libRenderCats(); libRenderList(); WB.saveLibrary();
+        toast('已把文件夹改名为「' + rnm + '」');
+        return;
+      }
+      if(e.target.id === 'libCatDelForm'){
+        e.preventDefault();
+        var dkk = e.target.getAttribute('data-lib-cat-key');
+        var dc = libCatByKey(dkk); if(!dc) return;
+        var dcn = dc.name;
+        libCats = libCats.filter(function(x){ return x.key !== dkk; });
+        var moved = 0, movedAll = 0;
+        libDocs.forEach(function(d){ if(d.cat === dkk){ d.cat = 'uncat'; movedAll++; if(!d.deleted) moved++; } });
+        if(movedAll && !libCatByKey('uncat')) libCats.push({key:'uncat', name:'未分类'});
+        closeExtModal();
+        libState.cat = 'all'; libState.checked = {}; libState.lastCheckIdx = -1;
+        libRenderCats(); libRenderList(); WB.saveLibrary();
+        toast('已删除文件夹「' + dcn + '」' + (moved ? '，' + moved + ' 份资料移到「未分类」' : ''));
         return;
       }
     });
@@ -760,6 +872,16 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
 .lib-cat-sep{height:1px;background:var(--nv-line);margin:6px 2px}
 .lib-dragging{position:relative}
 .lib-dragging::after{content:"松开鼠标，把文件上传到当前文件夹";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--nv-accent-soft);border:2px dashed var(--nv-accent);border-radius:var(--nv-radius-card);color:var(--nv-accent);font:600 14px var(--nv-font);z-index:30;pointer-events:none}
+/* 资料管理 v3：文件夹层级与文件夹操作、拖选、PDF 缩放 */
+.lib-cat-ops{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 2px}
+.lib-cat-ops[hidden]{display:none!important}
+.lib-cat-op{flex:1;min-width:0;height:26px;border:1px solid var(--nv-line);border-radius:var(--nv-radius-input);background:transparent;color:var(--nv-ink-2);font-family:var(--nv-font);font-size:10px;cursor:pointer;white-space:nowrap;transition:.16s;padding:0 4px}
+.lib-cat-op:hover{border-color:var(--nv-accent);color:var(--nv-accent);background:var(--nv-accent-soft)}
+.lib-cat-op[hidden]{display:none!important}
+#libList{user-select:none}
+.lib-pdf-zoomwrap{overflow:auto;max-height:560px;border-radius:var(--nv-radius-input);background:#fff}
+.lp-pdf-zoomwrap .lp-pdf-upload{height:520px}
+.lib-full iframe{width:96vw;height:92vh;border:0;border-radius:4px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.4)}
 </style>
 """
     html = rep(html, '</head>', prod_css + '</head>')
@@ -940,14 +1062,36 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
                """  function libRenderCats(){
     var box = document.getElementById('libCats'); if(!box) return;
     var live = libDocs.filter(function(d){ return !d.deleted; });
-    var html = libCats.map(function(c){
-      var n = c.key === 'all' ? live.length : live.filter(function(d){ return d.cat === c.key; }).length;
-      return '<button class="lib-cat' + (libState.cat === c.key ? ' on' : '') + '" type="button" data-lib-cat="' + esc(c.key) + '">' +
-        '<span>' + esc(c.name) + (c.custom ? ' <span class="lib-cat-tag">自建</span>' : '') + '</span><em>' + n + '</em></button>';
-    }).join('');
+    function cnt(c){ return c.key === 'all' ? live.length : live.filter(function(d){ return d.cat === c.key; }).length; }
+    function btn(c, depth){
+      var pad = depth ? ' style="padding-left:' + (9 + depth * 13) + 'px"' : '';
+      return '<button class="lib-cat' + (libState.cat === c.key ? ' on' : '') + '" type="button" data-lib-cat="' + esc(c.key) + '"' + pad + '>' +
+        '<span>' + esc(c.name) + (c.custom ? ' <span class="lib-cat-tag">自建</span>' : '') + '</span><em>' + cnt(c) + '</em></button>';
+    }
+    var keys = {};
+    libCats.forEach(function(c){ keys[c.key] = 1; });
+    var byParent = {};
+    libCats.forEach(function(c){
+      if(c.key === 'all') return;
+      var p = (c.parent && keys[c.parent] && c.parent !== c.key) ? c.parent : '';
+      (byParent[p] = byParent[p] || []).push(c);
+    });
+    function branch(pk, depth){
+      var out = '';
+      (byParent[pk] || []).forEach(function(c){
+        out += btn(c, depth);
+        out += branch(c.key, depth + 1);
+      });
+      return out;
+    }
+    var html = '';
+    var all = libCats.filter(function(c){ return c.key === 'all'; })[0];
+    if(all) html += btn(all, 0);
+    html += branch('', 0);
     var trashN = libDocs.filter(function(d){ return d.deleted; }).length;
     html += '<div class="lib-cat-sep"></div><button class="lib-cat lib-cat-trash' + (libState.cat === '__trash__' ? ' on' : '') + '" type="button" data-lib-cat="__trash__"><span>回收站</span><em>' + trashN + '</em></button>';
     box.innerHTML = html;
+    libRenderCatOps();
   }""",
                label='libRenderCats')
     html = rep(html,
@@ -1115,6 +1259,184 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
                '<span class="lib-bar-tip" id="libBarTip">勾选资料后可操作</span>'
                '</div>\n            <div class="lib-list-head"><span id="libListCount">共 0 份</span><span class="lib-list-tip">文件存本机</span></div>',
                label='lib bar html')
+
+    # 13. 资料管理 v3：文件夹改名/删除/子文件夹、Shift 连选与拖选、PDF 放大阅读
+    html = rep(html,
+               '<span class="lib-sect-k">分类</span>\n            <div class="lib-cats" id="libCats"></div>',
+               '<span class="lib-sect-k">文件夹</span>\n            <div class="lib-cats" id="libCats"></div>\n            <div class="lib-cat-ops" id="libCatOps" hidden>\n              <button class="lib-cat-op" type="button" data-lib-catop="rename">改名</button>\n              <button class="lib-cat-op" type="button" data-lib-catop="delete">删除</button>\n            </div>',
+               label='lib cat ops html')
+    html = rep(html,
+               '<button class="lib-newcat-btn" type="button" id="libNewCatBtn">＋ 新建分类</button>',
+               '<button class="lib-newcat-btn" type="button" id="libNewCatBtn">＋ 新建文件夹</button>',
+               label='lib newcat btn text')
+    html = rep(html,
+               'placeholder="分类名称" maxlength="12" aria-label="分类名称"',
+               'placeholder="文件夹名称" maxlength="12" aria-label="文件夹名称"',
+               label='lib newcat placeholder')
+    html = rep(html,
+               '这个分类下还没有资料，点右上角「上传文件」或把文件拖进来试试。',
+               '这个文件夹下还没有资料，点右上角「上传文件」或把文件拖进来试试。',
+               label='lib empty text')
+    html = rep(html,
+               '    libBindModalForms();\n    if(root){',
+               '    libBindModalForms();\n    libBindListDrag();\n    if(root){',
+               label='lib bind drag')
+    html = rep(html,
+               """        var cat = e.target.closest('[data-lib-cat]');
+        if(cat){
+          libState.cat = cat.getAttribute('data-lib-cat');
+          libState.search = ''; libState.checked = {};
+          var si = document.getElementById('libSearch'); if(si) si.value = '';
+          libRenderCats(); libRenderList();
+          return;
+        }
+        if(e.target.closest('#libImportBtn')){ var fi = document.getElementById('libFile'); if(fi) fi.click(); return; }""",
+               """        var cat = e.target.closest('[data-lib-cat]');
+        if(cat){
+          libState.cat = cat.getAttribute('data-lib-cat');
+          libState.search = ''; libState.checked = {}; libState.lastCheckIdx = -1;
+          var si = document.getElementById('libSearch'); if(si) si.value = '';
+          libRenderCats(); libRenderList();
+          return;
+        }
+        var catop = e.target.closest('[data-lib-catop]');
+        if(catop){ libCatOp(catop.getAttribute('data-lib-catop')); return; }
+        if(e.target.closest('#libImportBtn')){ var fi = document.getElementById('libFile'); if(fi) fi.click(); return; }""",
+               label='lib cat click v3')
+    html = rep(html,
+               """        var ck = e.target.closest('[data-lib-check]');
+        if(ck){
+          var cid = ck.getAttribute('data-lib-check');
+          if(libState.checked[cid]) delete libState.checked[cid]; else libState.checked[cid] = 1;
+          libRenderList();
+          return;
+        }
+        var actBtn = e.target.closest('[data-lib-act]');
+        if(actBtn){ libDoAct(actBtn.getAttribute('data-lib-act')); return; }
+        var docItem = e.target.closest('[data-lib-doc]');
+        if(docItem){
+          libState.selectedId = docItem.getAttribute('data-lib-doc');
+          libResetViewer();
+          libRenderList();
+          return;
+        }""",
+               """        var ck = e.target.closest('[data-lib-check]');
+        if(ck){
+          var cid = ck.getAttribute('data-lib-check');
+          var vlist = libVisibleDocs(), vidx = -1;
+          for(var vi = 0; vi < vlist.length; vi++){ if(vlist[vi].id === cid) vidx = vi; }
+          if(e.shiftKey && typeof libState.lastCheckIdx === 'number' && libState.lastCheckIdx >= 0 && libState.lastCheckIdx < vlist.length && vidx >= 0){
+            var va = Math.min(libState.lastCheckIdx, vidx), vb = Math.max(libState.lastCheckIdx, vidx);
+            for(var vj = va; vj <= vb; vj++) libState.checked[vlist[vj].id] = 1;
+          } else if(libState.checked[cid]){ delete libState.checked[cid]; } else { libState.checked[cid] = 1; }
+          libState.lastCheckIdx = vidx;
+          libRenderList();
+          return;
+        }
+        var actBtn = e.target.closest('[data-lib-act]');
+        if(actBtn){ libDoAct(actBtn.getAttribute('data-lib-act')); return; }
+        var docItem = e.target.closest('[data-lib-doc]');
+        if(docItem){
+          if(libState.suppressDocClick) return;
+          libState.selectedId = docItem.getAttribute('data-lib-doc');
+          libResetViewer();
+          libRenderList();
+          return;
+        }""",
+               label='lib check shift select')
+    html = rep(html,
+               "        if(e.target.id === 'libSearch'){\n          libState.search = e.target.value.trim();\n          libState.checked = {};\n          libRenderList();\n        }",
+               "        if(e.target.id === 'libSearch'){\n          libState.search = e.target.value.trim();\n          libState.checked = {}; libState.lastCheckIdx = -1;\n          libRenderList();\n        }",
+               label='lib search v3')
+    html = rep(html,
+               """          if(!nm){ toast('先写一个分类名称'); if(inp) inp.focus(); return; }
+          if(libCats.some(function(c){ return c.name === nm; })){ toast('已经有同名分类了'); if(inp) inp.focus(); return; }
+          var key = 'custom_' + (++libCatSeq);
+          libCats.push({key:key, name:nm, custom:true});
+          if(inp) inp.value = '';
+          e.target.hidden = true;
+          libState.cat = key; libState.search = '';
+          var si = document.getElementById('libSearch'); if(si) si.value = '';
+          libRenderCats(); libRenderList();
+          WB.saveLibrary();
+          toast('已新建分类「' + nm + '」');""",
+               """          if(!nm){ toast('先写一个文件夹名称'); if(inp) inp.focus(); return; }
+          var parentKey = (libState.cat && libState.cat !== 'all' && libState.cat !== '__trash__' && libCatByKey(libState.cat)) ? libState.cat : '';
+          if(libCats.some(function(c){ return c.name === nm && (c.parent || '') === parentKey; })){ toast('同一层已经有同名文件夹了'); if(inp) inp.focus(); return; }
+          var key = 'custom_' + (++libCatSeq);
+          var ncat = {key:key, name:nm, custom:true};
+          if(parentKey) ncat.parent = parentKey;
+          libCats.push(ncat);
+          if(inp) inp.value = '';
+          e.target.hidden = true;
+          libState.cat = key; libState.search = ''; libState.checked = {};
+          var si = document.getElementById('libSearch'); if(si) si.value = '';
+          libRenderCats(); libRenderList();
+          WB.saveLibrary();
+          toast('已新建文件夹「' + nm + '」');""",
+               label='lib newcat submit v3')
+    # PDF：放大档位提到 300%、加「适应宽度」「全屏阅读」；上传的 PDF 也支持放大
+    html = rep(html,
+               "'<button class=\"lp-tool-btn\" type=\"button\" data-lp=\"zoomout\">−</button><span class=\"lp-tool-ind\">' + Math.round(libState.zoom * 100) + '%</span><button class=\"lp-tool-btn\" type=\"button\" data-lp=\"zoomin\">＋</button>' +\n        '<span class=\"lp-tool-spacer\"></span><span class=\"lp-tool-tag\">PDF 预览</span></div>';",
+               "'<button class=\"lp-tool-btn\" type=\"button\" data-lp=\"zoomout\">−</button><span class=\"lp-tool-ind\">' + Math.round(libState.zoom * 100) + '%</span><button class=\"lp-tool-btn\" type=\"button\" data-lp=\"zoomin\">＋</button>' +\n        '<button class=\"lp-tool-btn\" type=\"button\" data-lp=\"zoomreset\">适应宽度</button>' +\n        '<button class=\"lp-tool-btn\" type=\"button\" data-lp=\"fullpage\">全屏阅读</button>' +\n        '<span class=\"lp-tool-spacer\"></span><span class=\"lp-tool-tag\">PDF 预览</span></div>';",
+               label='pdf toolbar zoom')
+    html = rep(html,
+               "if(act === 'zoomin'){ libState.zoom = Math.min(2, Math.round((libState.zoom + 0.2) * 10) / 10); libRenderPreview(); return; }",
+               "if(act === 'zoomin'){ libState.zoom = Math.min(3, Math.round((libState.zoom + 0.2) * 10) / 10); libRenderPreview(); return; }",
+               label='pdf zoomin max')
+    html = rep(html,
+               "          if(act === 'full' && doc.kind === 'image'){ libOpenFull(doc.src); return; }",
+               "          if(act === 'full' && doc.kind === 'image'){ libOpenFull(doc.src); return; }\n          if(act === 'fullpage' && doc.kind === 'pdf'){ var pg = (doc.pages || [])[libState.pdfPage] || ''; if(pg) libOpenFull(pg); return; }",
+               label='pdf fullpage')
+    html = rep(html,
+               """    } else if(doc.kind === 'pdf-file'){
+      body = '<div class="lp-toolbar"><button class="lp-tool-btn" type="button" data-lp="newwin">在新窗口打开</button><span class="lp-tool-spacer"></span><span class="lp-tool-tag">PDF 预览</span></div>' +
+        '<iframe class="lp-pdf-upload" src="' + esc(doc.url) + '#toolbar=0&navpanes=0" title="' + esc(doc.name) + '"></iframe>' +
+        '<p class="lp-tip">如果浏览器不能直接内嵌显示 PDF，可以点上面的「在新窗口打开」查看。</p>';""",
+               """    } else if(doc.kind === 'pdf-file'){
+      body = '<div class="lp-toolbar">' +
+        '<button class="lp-tool-btn" type="button" data-lp="zoomout">−</button><span class="lp-tool-ind">' + Math.round(libState.zoom * 100) + '%</span><button class="lp-tool-btn" type="button" data-lp="zoomin">＋</button>' +
+        '<button class="lp-tool-btn" type="button" data-lp="zoomreset">适应宽度</button>' +
+        '<span class="lp-tool-spacer"></span><button class="lp-tool-btn" type="button" data-lp="full">全屏阅读</button><button class="lp-tool-btn" type="button" data-lp="newwin">在新窗口打开</button><span class="lp-tool-tag">PDF 预览</span></div>' +
+        '<div class="lp-pdf-zoomwrap"><iframe class="lp-pdf-upload" style="width:calc(100% * ' + libState.zoom + ')" src="' + esc(doc.url) + '#toolbar=0&navpanes=0" title="' + esc(doc.name) + '"></iframe></div>' +
+        '<p class="lp-tip">如果浏览器不能直接内嵌显示 PDF，可以点上面的「在新窗口打开」查看；放大后可左右拖动查看。</p>';""",
+               label='pdf-file zoom')
+    html = rep(html,
+               "          if(act === 'fullpage' && doc.kind === 'pdf'){ var pg = (doc.pages || [])[libState.pdfPage] || ''; if(pg) libOpenFull(pg); return; }",
+               "          if(act === 'fullpage' && doc.kind === 'pdf'){ var pg = (doc.pages || [])[libState.pdfPage] || ''; if(pg) libOpenFull(pg); return; }\n          if(act === 'full' && doc.kind === 'pdf-file'){ var pfEl = document.getElementById('libPdfFull'); var pfFr = document.getElementById('libPdfFullFrame'); if(pfEl && pfFr){ pfFr.src = doc.url + '#toolbar=0&navpanes=0'; pfEl.hidden = false; } return; }",
+               label='pdf-file fullscreen handler')
+    html = rep(html,
+               """    <div class="lib-full" id="libFull" hidden>
+      <button class="lib-full-close" type="button" id="libFullClose" aria-label="关闭全屏预览">×</button>
+      <img id="libFullImg" alt="全屏预览">
+    </div>""",
+               """    <div class="lib-full" id="libFull" hidden>
+      <button class="lib-full-close" type="button" id="libFullClose" aria-label="关闭全屏预览">×</button>
+      <img id="libFullImg" alt="全屏预览">
+    </div>
+    <div class="lib-full" id="libPdfFull" hidden>
+      <button class="lib-full-close" type="button" id="libPdfFullClose" aria-label="关闭全屏 PDF">×</button>
+      <iframe id="libPdfFullFrame" src="about:blank" title="全屏 PDF 阅读"></iframe>
+    </div>""",
+               label='pdf full overlay html')
+    html = rep(html,
+               "        if(e.target.closest('#libFullClose')){ var full = document.getElementById('libFull'); if(full) full.hidden = true; return; }",
+               "        if(e.target.closest('#libFullClose')){ var full = document.getElementById('libFull'); if(full) full.hidden = true; return; }\n        if(e.target.closest('#libPdfFullClose')){ var pff = document.getElementById('libPdfFull'); if(pff) pff.hidden = true; return; }",
+               label='pdf full close click')
+    html = rep(html,
+               """    var fullEl = document.getElementById('libFull');
+    if(fullEl){ fullEl.addEventListener('click', function(e){ if(e.target === fullEl || e.target.closest('#libFullClose')) fullEl.hidden = true; }); }
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ var f = document.getElementById('libFull'); if(f && !f.hidden) f.hidden = true; }
+    });""",
+               """    var fullEl = document.getElementById('libFull');
+    if(fullEl){ fullEl.addEventListener('click', function(e){ if(e.target === fullEl || e.target.closest('#libFullClose')) fullEl.hidden = true; }); }
+    var fullPdfEl = document.getElementById('libPdfFull');
+    if(fullPdfEl){ fullPdfEl.addEventListener('click', function(e){ if(e.target === fullPdfEl || e.target.closest('#libPdfFullClose')) fullPdfEl.hidden = true; }); }
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ var f = document.getElementById('libFull'); if(f && !f.hidden) f.hidden = true; var fp = document.getElementById('libPdfFull'); if(fp && !fp.hidden) fp.hidden = true; }
+    });""",
+               label='pdf full events')
 
     # 11. 初始化：改为从本机服务加载并渲染
     old_init = """  /* ---------------- 初始化 ---------------- */

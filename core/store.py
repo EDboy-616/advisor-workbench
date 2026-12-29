@@ -62,7 +62,8 @@ CREATE TABLE IF NOT EXISTS doc_categories (
   key TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   custom INTEGER NOT NULL DEFAULT 0,
-  sort INTEGER NOT NULL DEFAULT 0
+  sort INTEGER NOT NULL DEFAULT 0,
+  parent TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS documents (
   id TEXT PRIMARY KEY,
@@ -235,6 +236,10 @@ class Store:
     def _init(self):
         with self._conn() as conn:
             conn.executescript(SCHEMA)
+            # 老库补列：资料文件夹支持子文件夹（parent 存父文件夹 key，空=顶层）
+            cols = [r['name'] for r in conn.execute('PRAGMA table_info(doc_categories)').fetchall()]
+            if 'parent' not in cols:
+                conn.execute("ALTER TABLE doc_categories ADD COLUMN parent TEXT NOT NULL DEFAULT ''")
         if self.get_setting('initialized') != '1':
             self._seed_initial()
 
@@ -364,8 +369,9 @@ class Store:
             for i, c in enumerate(categories):
                 if not isinstance(c, dict):
                     continue
-                conn.execute('INSERT INTO doc_categories(key,name,custom,sort) VALUES(?,?,?,?)',
-                             (str(c.get('key') or ('cat_%d' % i)), str(c.get('name') or ''), 1 if c.get('custom') else 0, i))
+                conn.execute('INSERT INTO doc_categories(key,name,custom,sort,parent) VALUES(?,?,?,?,?)',
+                             (str(c.get('key') or ('cat_%d' % i)), str(c.get('name') or ''), 1 if c.get('custom') else 0, i,
+                              str(c.get('parent') or '')))
             for i, d in enumerate(docs):
                 if not isinstance(d, dict):
                     continue
@@ -383,6 +389,8 @@ class Store:
                 c = {'key': r['key'], 'name': r['name']}
                 if r['custom']:
                     c['custom'] = True
+                if r['parent']:
+                    c['parent'] = r['parent']
                 cats.append(c)
             docs = []
             for r in conn.execute('SELECT data FROM documents ORDER BY sort, id').fetchall():
