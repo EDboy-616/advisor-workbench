@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>客户回访清单</title>
+<style>
+  :root{--bg:#F3EFE6;--surface:#FBF7EE;--ink:#1B1A17;--ink2:#5C574C;--line:#D8D0BF;--accent:#1E3A5C;--radius:3px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  h2{margin:0 0 4px;font-size:16px}
+  p{margin:0 0 12px;color:var(--ink2);font-size:12px;line-height:1.6}
+  form{display:flex;gap:8px;margin-bottom:12px}
+  input[type=text]{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:var(--radius);background:transparent;color:var(--ink);font:inherit;font-size:13px;outline:none}
+  input[type=text]:focus{border-color:var(--accent)}
+  button{cursor:pointer;font:inherit}
+  .add{padding:9px 14px;border:1px solid var(--accent);border-radius:var(--radius);background:var(--accent);color:var(--surface);font-size:13px}
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  li{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:var(--radius);font-size:13px}
+  li.done .txt{text-decoration:line-through;opacity:.55}
+  .txt{flex:1;min-width:0;word-break:break-word}
+  .del{border:0;background:transparent;color:var(--ink2);font-size:16px;line-height:1;padding:4px}
+  .empty{color:var(--ink2);font-size:12px;padding:12px 0}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>客户回访清单</h2>
+  <p>记下要回访的客户和事项，办完勾掉一项。数据只保存在你自己的电脑上。</p>
+  <form id="addForm">
+    <input id="textInput" type="text" maxlength="80" placeholder="例如：陈女士 · 确认定投执行情况" autocomplete="off">
+    <button class="add" type="submit">加一条</button>
+  </form>
+  <ul id="list"></ul>
+  <div class="empty" id="empty">还没有回访事项，先加一条。</div>
+</div>
+<script>
+(function(){
+  var items = [];
+  var listEl = document.getElementById('list');
+  var emptyEl = document.getElementById('empty');
+  var input = document.getElementById('textInput');
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+  function render(){
+    emptyEl.style.display = items.length ? 'none' : '';
+    listEl.innerHTML = items.map(function(it){
+      return '<li class="' + (it.done ? 'done' : '') + '"><input type="checkbox" data-id="' + esc(it.id) + '"' + (it.done ? ' checked' : '') + ' aria-label="标记完成"><span class="txt">' + esc(it.text) + '</span><button class="del" type="button" data-del="' + esc(it.id) + '" aria-label="移除">×</button></li>';
+    }).join('');
+  }
+  function call(action, payload){
+    return Workbench.call(action, payload || {}).then(function(res){
+      if(res && res.ok){ items = res.data || []; render(); return res; }
+      alert((res && res.error) || '这个模块暂时没有响应');
+      return res;
+    });
+  }
+  document.getElementById('addForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var text = (input.value || '').trim();
+    if(!text){ input.focus(); return; }
+    call('add', { text: text }).then(function(res){ if(res && res.ok){ input.value = ''; } });
+  });
+  listEl.addEventListener('change', function(e){
+    var cb = e.target.closest('input[data-id]');
+    if(cb) call('toggle', { id: cb.getAttribute('data-id') });
+  });
+  listEl.addEventListener('click', function(e){
+    var del = e.target.closest('[data-del]');
+    if(del) call('remove', { id: del.getAttribute('data-del') });
+  });
+  Workbench.onThemeChange(function(){});
+  call('get');
+})();
+</script>
+</body>
+</html>

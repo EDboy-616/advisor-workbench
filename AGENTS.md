@@ -3,7 +3,7 @@
 > 任何接手本项目的智能体或开发者：**先读本文件，再读 `工作台档案.md`、`design/内容架构设计.md` 与 `模块开发规范.md`（v3.0 小白版），最后打开 `design/UI视觉规范v3.md` 与 `design/themes/` 下的三套主题原型对照定稿界面**。
 
 ## 一、项目一句话
-交付给券商团队每位同事、装在各自电脑上的**个人专属工作台基础骨架**：**5 个基础模块开箱即用，个性化功能只走低调的「模块扩展」入口**。当前阶段＝三主题原型全部定稿（首页 + 5 个基础模块 + 模块扩展页），系统代码尚未动工，接手方负责从零实现。
+交付给券商团队每位同事、装在各自电脑上的**个人专属工作台基础骨架**：**5 个基础模块开箱即用，个性化功能只走低调的「模块扩展」入口**。当前阶段＝**三主题原型定稿 + 本地正式系统已落地**（`core/` Python 标准库服务 + SQLite、三主题正式前端、5 个基础模块、扩展底座、启动/停止脚本、安装引导与分发 zip 已完成；正式数据目录 `personal_data/` 已在 `.gitignore` 中排除）。
 
 ## 二、五条铁律（违反即验收不合格）
 1. **去个人私货**：基础骨架、默认参数、预置模块、文案示例与代码中，**不得写死任何个人称呼、个人使用习惯、特定品种偏好、特定机构名称或特定券商软件参数**。机构参数一律从本机配置读取。
@@ -39,3 +39,13 @@
 - **历史参考**：`design/workbench_core6.html`（v1，含真实中文 PDF 与高清图片示例，已验通 PDF 翻页、图片全屏、文档排版、CSV 排序、本机文件上传预览）、`design/workbench_v2.html`（旧单主题）仅作交互与资料预览参考，视觉以 v3 三主题为准。
 - **验收基线**：**5 个基础模块**全部功能可用且三套主题逐套验收；全站无任何行情信息与新闻资讯残留（含首页早报、市场简报、近期公告、扩展行情/净值示例）；关掉重开数据不丢；界面可见文本的技术黑话与个人关键词扫描 **0 命中**；**0 JS 报错**；安装器在隔离临时目录盲装通过；UAT 任务完成率 ≥80%。
 - **Git 环境**：开发分支 `dev`（当前开发位），`main` 为交付基线；`.gitignore` 已排除本地数据、密钥、`.workbuddy/`；Windows TLS 已在本仓库 `.git/config` 配好 `http.sslBackend=openssl` + `http.sslCAInfo=C:/Users/WORK/.workbuddy/system-ca-bundle.pem`（保留完整证书校验，**禁止改成 `http.sslVerify=false`**）。
+
+## 七、正式系统现状（2026-12-29，接手先看这里）
+- **启动/停止**：根目录 `启动工作台.bat`（后台无黑框，默认端口 8770，被占用自动顺延；已有实例会复用）、`停止工作台.bat`（读 `personal_data/runtime.json` 停止进程）。
+- **正式数据目录**：项目根 `personal_data/`，包含 `workbench.db`、`files/`、`modules_personal/`、`modules_data/`、`_backup_extensions/`、`runtime.json`。**升级绝不覆盖 `personal_data/` 与 `my_config/`。**
+- **本地服务**：`core/app.py`（标准库 `ThreadingHTTPServer`，仅绑 `127.0.0.1`，请求体在 `do_POST` 开头预读避免 keep-alive 错位）；`core/store.py`（SQLite 表 `settings/clients/followups/tasks/profiles/lookup_history/doc_categories/documents/templates/uploaded_files/extensions`，首次启动按当天日期生成通用示例数据）；日期一律本地年月日拼接，不用 `toISOString()`。
+- **正式前端**：`core/static/theme-paper.html` / `theme-glass.html` / `theme-terminal.html` 由 `scripts/build_frontend.py` 从 `design/themes/` 原型机械改造生成（去外链字体、去原型/行情/技术外露词、注入 `WB` 存取桥、客户新建/编辑弹层、真实扩展底座与 iframe 桥、上传落盘与 bootstrap 渲染）。**改正式前端只改构建脚本再重新生成**：`py -3 -X utf8 scripts\build_frontend.py`。原型 `design/themes/` 保持基线不改。
+- **扩展底座**：`core/extensions.py` + `core/ext_runner.py` + `core/bridge.js`。校验 `module.json` 字段/版本/权限白名单；`panel.html` 禁外链脚本样式图片与 fetch/localStorage/eval/parent.document；`backend.py` AST 限制仅标准库且禁删文件/起进程；扩展代码在 `personal_data/modules_personal/<id>/`，数据在 `personal_data/modules_data/<id>/`；删除移入 `_backup_extensions/`；支持启停、编辑、导出 zip、预检查+确认导入；示例扩展在 `core/templates/extension_examples/visit-checklist/`（不自动安装）。`read:clients` 目前只在权限白名单中，尚未向扩展开放客户只读快照接口。
+- **安装/分发**：`install/install.ps1`（复制程序到 `%USERPROFILE%\WorkBuddyWork\理财顾问工作台`，注册 `~/.workbuddy/skills/advisor-workbench/SKILL.md`，升级保留数据）；`安装引导.md` 供同事本机智能体读；`scripts/package.py` 生成 `dist/理财顾问工作台-安装包.zip`。`.ps1` 文件带 UTF-8 BOM 以兼容 Windows PowerShell 5.1；`.bat` 文件用 CRLF 换行。
+- **尚未接入/已知边界**：标的资料卡公开基本资料真实接口未接（当前为内置通用样例且标注暂缺，不接行情/资讯）；文案改写为本地规则兜底，未接智能体；Word/PPT 上传后按不支持格式提示打开原文件（未做后台转换）；扩展 `read:clients` 未实现只读快照。正式接口/权限改动前先与需求方确认。
+- **本轮验收记录**：三主题加载无横向溢出（1182/1197 宽度）、无 JS 报错；客户新建/编辑、记跟进自动顺延 7 天、任务勾选持久化、标的阶段推进与记录、资料上传 PDF/图片/文本/CSV 预览、模板新建与自建分类刷新后保留、CSV 分组统计与表头升降序、禁限词初筛、扩展刷新/启停/编辑/导出/删除备份/导入、安装脚本隔离升级保留数据、启动/停止脚本均已实测。文案/新闻/技术外露词扫描三主题正式前端为 0 命中。
