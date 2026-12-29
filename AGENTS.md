@@ -30,7 +30,7 @@
 ## 五、技术与交付约束
 - **后端**：Python 标准库 HTTP 服务 + SQLite（免 pip、免装数据库软件），仅监听 `127.0.0.1`；优先本机 Python 3，缺失时尝试本机已有 Agent 运行时（如豆包工作自带的 Python）；提供一键启动脚本，后台静默运行。
 - **前端**：单页工作台，支持**三套主题可切换**（`纸墨编辑` / `玻璃清透` / `墨蓝终端`，详见 `design/UI视觉规范v3.md`），在浏览器或 Agent 内置浏览器打开；模块面板命名空间或沙箱隔离，单模块报错不拖垮主界面。
-- **分发安装**：通用安装 zip（Windows 本地安装压缩包）→ 交给任意本机 Agent → 读包内《安装引导.md》→ 默认装到 `%USERPROFILE%\AdvisorWorkbench`，`SKILL.md` 放一份到安装目录；检测到 WorkBuddy（`~/.workbuddy/skills/`）或豆包工作（`~/DoubaoWork/skills/`）的用户级技能目录时顺手登记 `advisor-workbench` 技能 → 升级母版**绝不覆盖** `personal_data/` 与 `my_config/`。
+- **分发安装**：通用安装 zip（Windows 本地安装压缩包）→ 交给任意本机 Agent → 读包内《安装引导.md》→ 默认装到 `%USERPROFILE%\AdvisorWorkbench`，`SKILL.md` 放一份到安装目录；检测到 WorkBuddy（`~/.workbuddy/skills/`）或豆包工作（`~/DoubaoWork/skills/`）的用户级技能目录时顺手登记 `advisor-workbench` 技能 → 升级母版**绝不覆盖** `personal_data/` 与 `my_config/`。`SKILL.md`（由 `install/install.ps1` 的 here-string 生成）已固化「打开工作台」标准做法：先查 `runtime.json` + `/api/health` 复用已有服务，没有就后台起 `core\app.py --no-browser`，再优先在 Agent 右侧预览打开主题页（无预览工具则用系统默认浏览器）。
 - **扩展模块标准**：见 `模块开发规范.md` **v3.0 小白版** —— 个人扩展模块最小只需要 `module.json` + `panel.html`（需要存数据/联网时再加可选 `backend.py`），放在本机 `personal_data/modules_personal/<id>/`，由底座沙箱承载与检查；扩展默认不读基础数据、不能改基础模块，权限只用「保存模块自己的数据 / 联网获取公开信息 / 只读客户档案」三种人话。扩展属于个人自用（例如自建「客户回访清单」「每日待办清单」），**不进入基础 5 模块与基础页面**；底座需提供的能力见规范第五章。
 
 ## 六、设计资产与验收基线
