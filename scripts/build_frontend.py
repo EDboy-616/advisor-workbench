@@ -511,6 +511,45 @@ BOOT_JS = r"""  function wbApplyProfilesFromServer(data){
   }
 """
 
+# 视图切换：整页交叉淡化（View Transitions API），不再做上下位移动画，避免切换时抖动
+VIEW_SWITCH_JS = r"""  function wbApplyView(name){
+    var target = document.getElementById('view-' + name);
+    document.querySelectorAll('.view').forEach(function(v){
+      v.hidden = (v !== target);
+      v.classList.remove('view-enter');
+      v.classList.remove('view-fade-in');
+    });
+    if(name === 'clients') renderClients();
+    if(name === 'tasks') renderTasks();
+    if(name === 'ext'){ renderExtList(); renderMyExtNav(); }
+    if(name === 'tools') tlInit();
+    if(name === 'lib') libInit();
+    window.scrollTo(0, 0);
+  }
+  function wbFadeViewFallback(target){
+    if(!target) return;
+    target.classList.remove('view-fade-in');
+    void target.offsetWidth;
+    target.classList.add('view-fade-in');
+    window.setTimeout(function(){ target.classList.remove('view-fade-in'); }, 260);
+  }
+  function showView(name){
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(document.startViewTransition && !reduce){
+      try {
+        var trans = document.startViewTransition(function(){ wbApplyView(name); });
+        if(trans){
+          if(trans.ready && trans.ready.catch){ trans.ready.catch(function(){}); }
+          if(trans.finished && trans.finished.catch){ trans.finished.catch(function(){}); }
+        }
+        return;
+      } catch (err) {}
+    }
+    wbApplyView(name);
+    wbFadeViewFallback(document.getElementById('view-' + name));
+  }
+"""
+
 
 def transform(theme, html):
     # 1. 基础清理：去掉外链字体、示例日期、原型/演示措辞
@@ -553,6 +592,18 @@ def transform(theme, html):
 .ext-run-card .es-body.has-frame{padding:0!important}
 #extModal .ext-field select,#extModal .ext-field input[type="date"]{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--nv-line-2,#d8d0bf);border-radius:var(--nv-radius-input,3px);background:var(--nv-surface,#fff);color:var(--nv-ink,#1b1a17);font:inherit;font-size:13px;outline:none}
 #extModal .ext-field select:focus,#extModal .ext-field input[type="date"]:focus,#extModal .ext-field input:focus,#extModal .ext-field textarea:focus{border-color:var(--nv-accent,#1e3a5c)}
+/* 视图切换过渡：整页交叉淡化（无位移）——旧页淡出、新页淡入，三主题按气质微调节奏 */
+:root{--vt-out:130ms;--vt-in:260ms;--vt-ease:cubic-bezier(.22,.61,.36,1)}
+html[data-theme="glass"]{--vt-out:150ms;--vt-in:300ms}
+html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
+@keyframes wbVtOut{from{opacity:1}to{opacity:0}}
+@keyframes wbVtIn{from{opacity:0}to{opacity:1}}
+::view-transition-old(root){animation:wbVtOut var(--vt-out,130ms) ease both}
+::view-transition-new(root){animation:wbVtIn var(--vt-in,260ms) var(--vt-ease,cubic-bezier(.22,.61,.36,1)) both}
+@keyframes wbViewFadeIn{from{opacity:0}to{opacity:1}}
+.view.view-fade-in{animation:wbViewFadeIn .22s ease both}
+.view.view-enter{animation:none!important}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.view.view-fade-in{animation:none!important}}
 </style>
 """
     html = rep(html, '</head>', prod_css + '</head>')
@@ -673,6 +724,27 @@ def transform(theme, html):
     if n != 1:
         raise SystemExit('extModal 事件块替换失败')
     html = html2
+
+    # 10.5 视图切换：改成整页交叉淡化（无位移），替换原上下滑动入场
+    old_show_view = """  function showView(name){
+    var target = document.getElementById('view-' + name);
+    document.querySelectorAll('.view').forEach(function(v){
+      v.hidden = (v !== target);
+      v.classList.remove('view-enter');
+    });
+    if(target){
+      void target.offsetWidth;
+      target.classList.add('view-enter');
+    }
+    if(name === 'clients') renderClients();
+    if(name === 'tasks') renderTasks();
+    if(name === 'ext'){ renderExtList(); renderMyExtNav(); }
+    if(name === 'tools') tlInit();
+    if(name === 'lib') libInit();
+    window.scrollTo(0, 0);
+  }
+"""
+    html = rep(html, old_show_view, VIEW_SWITCH_JS, label='showView')
 
     # 11. 初始化：改为从本机服务加载并渲染
     old_init = """  /* ---------------- 初始化 ---------------- */
