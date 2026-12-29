@@ -2211,7 +2211,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
         <div>
           <p class="cx-eyebrow">客户与跟进</p>
           <h1 class="cx-title">先把今天该联系的人跟完。</h1>
-          <p class="cx-sub">左侧选客户，右侧记跟进、改下次日期；保存后首页与侧栏提醒会同步变化。</p>
+          
         </div>
         <button class="cx-ghost cx-head-btn" type="button" data-cx-act="new">＋ 新建客户</button>
       </div>
@@ -2241,7 +2241,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
         <div>
           <p class="cx-eyebrow">模块扩展</p>
           <h1 class="cx-title">按自己的习惯，加一个小模块。</h1>
-          <p class="cx-sub">不会写代码也没关系：把想法告诉 AI，它帮你做。添加、编辑、分享、停用和删除，都统一在这里管理。</p>
+          
         </div>
       </div>
       <div class="ext-tabs" role="tablist">
@@ -2342,7 +2342,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
         <div>
           <p class="cx-eyebrow">我的扩展</p>
           <h1 class="cx-title" id="extRunTitle">扩展模块</h1>
-          <p class="cx-sub" id="extRunSub">个人自用的小工具，只在本机运行。</p>
+          
         </div>
       </div>
       <div class="cx-card ext-run-card" id="extRunBody"></div>
@@ -2358,7 +2358,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
         <div>
           <p class="cx-eyebrow">任务与进度</p>
           <h1 class="cx-title">把要做的事排清楚，进度自己掌握。</h1>
-          <p class="cx-sub">把客户跟进、材料准备和日常运营拆成任务；勾掉一项，首页和这里的进度会一起更新，任务只存在你本机。</p>
+          
         </div>
       </div>
       <div class="tk-overview">
@@ -2430,7 +2430,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
         <div>
           <p class="cx-eyebrow">标的资料卡</p>
           <h1 class="cx-title">资料看清，跟进记下，进度自己掌握。</h1>
-          <p class="cx-sub">输入代码或名称，一页看清基本资料、持仓占比与风险提示；下方同步记下当前阶段、关联客户和每次沟通，进度自己掌握。</p>
+          
         </div>
       </div>
 
@@ -2467,7 +2467,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
         <div>
           <p class="cx-eyebrow">文案与表格</p>
           <h1 class="cx-title">话说明白，数字算准。</h1>
-          <p class="cx-sub">把专业内容改写成大白话、要点或群发文案，顺手做一次禁限词初筛；粘贴表格即可做真实分组统计与排序。</p>
+          
         </div>
       </div>
       <div class="sub-tabs tl-tabs" role="tablist" aria-label="文案与表格功能">
@@ -2554,7 +2554,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
         <div>
           <p class="cx-eyebrow">资料管理</p>
           <h1 class="cx-title">资料收好，随手能翻。</h1>
-          <p class="cx-sub">分类收纳、搜索、在线预览；内置模板库，填好【占位符】一键套用复制。</p>
+          
         </div>
         <div class="lib-head-actions">
           <button class="tl-btn tl-btn-ghost" type="button" id="libImportBtn">上传文件</button>
@@ -2874,7 +2874,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
     if(!box) return;
     var list = filteredClients();
     if(!list.length){
-      box.innerHTML = '<div class="cx-empty">没有找到匹配的客户，换个关键词或筛选试试</div>';
+      box.innerHTML = '';
       return;
     }
     box.innerHTML = list.map(function(c){
@@ -2892,7 +2892,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
     if(!box) return;
     var c = selectedId ? getClient(selectedId) : null;
     if(!c){
-      box.innerHTML = '<div class="cx-card"><div class="cx-empty">从左边选一位客户，查看档案与跟进记录</div></div>';
+      box.innerHTML = '<div class="cx-card"></div>';
       return;
     }
     var st = statusOf(c.next);
@@ -2901,7 +2901,7 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
     var timeline = c.followups.length ? c.followups.map(function(f){
       var p = f.date.split('-');
       return '<div class="cx-tl-item"><div class="cx-tl-date"><b>' + p[1] + '-' + p[2] + '</b><span>' + p[0] + '</span></div><div class="cx-tl-body"><span class="cx-tl-way">' + esc(f.way) + '</span><p>' + esc(f.text) + '</p></div></div>';
-    }).join('') : '<div class="cx-empty">还没有跟进记录，记第一条吧</div>';
+    }).join('') : '';
 
     box.innerHTML =
       '<div class="cx-card cx-summary">' +
@@ -2910,19 +2910,19 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
           '<div class="cx-who"><h2>' + esc(c.name) + '<span class="cx-code">' + esc(c.code) + '</span></h2><div class="cx-tags">' + tags + '</div></div>' +
           '<button class="cx-ghost cx-prof-edit" type="button" data-cx-act="edit">编辑资料</button>' +
         '</div>' +
-        '<p class="cx-note">' + (c.note ? esc(c.note) : '暂无备注，点「编辑资料」可以补充偏好与注意事项。') + '</p>' +
+        (c.note ? '<p class="cx-note">' + esc(c.note) + '</p>' : '') +
         '<div class="cx-next">' +
           '<div class="cx-next-l"><span class="cx-label">下次跟进</span><input class="cx-date" id="cxDateInput" type="date" value="' + esc(c.next) + '" aria-label="下次跟进日期"><span class="cx-status ' + st.cls + '" id="cxNextStatus">' + esc(st.text) + '</span></div>' +
           '<div class="cx-next-actions"><button class="cx-ghost" type="button" data-cx-act="shift">顺延 7 天</button></div>' +
         '</div>' +
       '</div>' +
       '<div class="cx-card cx-timeline">' +
-        '<div class="cx-sec-h"><h3>跟进记录</h3><span>共 ' + c.followups.length + ' 条</span></div>' +
+        '<div class="cx-sec-h"><h3>跟进记录</h3></div>' +
         '<form class="cx-follow" id="cxFollowForm" autocomplete="off">' +
-          '<textarea id="cxText" placeholder="记一句这次沟通的要点，例如：确认定投执状态况，到期再回访。"></textarea>' +
+          '<textarea id="cxText"></textarea>' +
           '<div class="cx-follow-row">' +
             '<div class="cx-ways" role="group" aria-label="沟通方式">' + ways + '</div>' +
-            '<label class="cx-check"><input type="checkbox" id="cxShift" checked> 保存后下次跟进自动顺延 7 天</label>' +
+            '<label class="cx-check"><input type="checkbox" id="cxShift" checked> 保存后顺延 7 天</label>' +
             '<button class="cx-primary" type="submit">保存跟进</button>' +
           '</div>' +
         '</form>' +

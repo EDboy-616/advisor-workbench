@@ -1438,6 +1438,46 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
     });""",
                label='pdf full events')
 
+    # 14. 做减法：清掉说明/注释类小字（客户与跟进的 6 条 + 各页标题下的副标题）
+    for _sub in [
+        '<p class="cx-sub">左侧选客户，右侧记跟进、改下次日期；保存后首页与侧栏提醒会同步变化。</p>',
+        '<p class="cx-sub">不会写代码也没关系：把想法告诉 AI，它帮你做。添加、编辑、分享、停用和删除，都统一在这里管理。</p>',
+        '<p class="cx-sub" id="extRunSub">个人自用的小工具，只在本机运行。</p>',
+        '<p class="cx-sub">把客户跟进、材料准备和日常运营拆成任务；勾掉一项，首页和这里的进度会一起更新，任务只存在你本机。</p>',
+        '<p class="cx-sub">输入代码或名称，一页看清基本资料、持仓占比与风险提示；下方同步记下当前阶段、关联客户和每次沟通，进度自己掌握。</p>',
+        '<p class="cx-sub">把专业内容改写成大白话、要点或群发文案，顺手做一次禁限词初筛；粘贴表格即可做真实分组统计与排序。</p>',
+        '<p class="cx-sub">分类收纳、搜索、在线预览；内置模板库，填好【占位符】一键套用复制。</p>',
+    ]:
+        html = rep(html, _sub, '', label='remove cx-sub')
+    html = rep(html,
+               """'<p class="cx-note">' + (c.note ? esc(c.note) : '暂无备注，点「编辑资料」可以补充偏好与注意事项。') + '</p>' +""",
+               """(c.note ? '<p class="cx-note">' + esc(c.note) + '</p>' : '') +""",
+               label='cx note fallback')
+    html = rep(html,
+               '<textarea id="cxText" placeholder="记一句这次沟通的要点，例如：确认定投执状态况，到期再回访。"></textarea>',
+               '<textarea id="cxText"></textarea>',
+               label='cx text placeholder')
+    html = rep(html,
+               """box.innerHTML = '<div class="cx-empty">没有找到匹配的客户，换个关键词或筛选试试</div>';""",
+               """box.innerHTML = '';""",
+               label='cx list empty text')
+    html = rep(html,
+               """box.innerHTML = '<div class="cx-card"><div class="cx-empty">从左边选一位客户，查看档案与跟进记录</div></div>';""",
+               """box.innerHTML = '<div class="cx-card"></div>';""",
+               label='cx detail empty text')
+    html = rep(html,
+               """}).join('') : '<div class="cx-empty">还没有跟进记录，记第一条吧</div>';""",
+               """}).join('') : '';""",
+               label='cx timeline empty text')
+    html = rep(html,
+               """'<div class="cx-sec-h"><h3>跟进记录</h3><span>共 ' + c.followups.length + ' 条</span></div>' +""",
+               """'<div class="cx-sec-h"><h3>跟进记录</h3></div>' +""",
+               label='cx followup count')
+    html = rep(html,
+               '保存后下次跟进自动顺延 7 天</label>',
+               '保存后顺延 7 天</label>',
+               label='cx shift label')
+
     # 11. 初始化：改为从本机服务加载并渲染
     old_init = """  /* ---------------- 初始化 ---------------- */
   renderClients();
