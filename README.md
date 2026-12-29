@@ -8,7 +8,7 @@
 ## 快速开始（本机使用）
 
 1. 双击项目根目录的 **`启动工作台.bat`**（无黑框后台启动；已经有实例时会直接复用）。
-2. 在浏览器打开 **`http://127.0.0.1:8770/`**，或在 WorkBuddy 右侧内置浏览器打开（端口被占用时会自动顺延，实际地址见 `personal_data/runtime.json`）。
+2. 在浏览器打开 **`http://127.0.0.1:8770/`**（也可以在你用的 Agent 自带的内置浏览器里打开；端口被占用时会自动顺延，实际地址见 `personal_data/runtime.json`）。
 3. 关闭：双击 **`停止工作台.bat`**。数据全部保存在 `personal_data/`，关掉重开不丢。
 
 也可以手动启动：
@@ -25,7 +25,7 @@ py -3 -X utf8 core\app.py --port 8790 --data-dir C:\Temp\wb_test --no-browser
 py -3 -X utf8 scripts\package.py
 ```
 
-生成 `dist/理财顾问工作台-安装包.zip`（`dist/` 已在 `.gitignore` 中）。同事把 zip 拖给本机 WorkBuddy 智能体，读包内 `安装引导.md` 即可安装；也可以直接运行包内 `install\install.ps1`（默认装到 `%USERPROFILE%\WorkBuddyWork\理财顾问工作台`，并注册用户级技能 `~/.workbuddy/skills/advisor-workbench/`）。**升级只覆盖程序文件，绝不覆盖 `personal_data/` 和 `my_config/`。**
+生成 `dist/理财顾问工作台-安装包.zip`（`dist/` 已在 `.gitignore` 中）。这是给 Windows 电脑本地安装用的压缩包：把 zip 交给你的 Agent（WorkBuddy / 豆包工作 / 其它 Agent 都行），说一句“读包里的《安装引导.md》，帮我装好并启动”即可；也可以自己运行包里的 `install\install.ps1`——默认装到 `%USERPROFILE%\AdvisorWorkbench`，检测到 WorkBuddy / 豆包工作的技能目录时会顺手登记 `advisor-workbench` 技能（没装也不影响，`SKILL.md` 始终会在安装目录里留一份）。**升级只覆盖程序文件，绝不覆盖 `personal_data/` 和 `my_config/`。**
 
 ### 重建正式前端（开发用）
 
@@ -74,7 +74,7 @@ advisor-workbench/
 ├── 模块开发规范.md            # 扩展模块规范（v3.0 小白版）
 ├── 安装引导.md                # 给同事本机智能体读的安装/升级说明
 ├── 启动工作台.bat / 停止工作台.bat
-├── install/install.ps1       # 安装与用户级技能注册（升级保留个人数据）
+├── install/install.ps1       # 安装与技能登记（WorkBuddy / 豆包工作存在时自动登记，否则只在安装目录留 SKILL.md）
 ├── core/                     # 本地服务与 SQLite 存储
 │   ├── app.py                # 标准库 HTTP 服务，仅监听 127.0.0.1
 │   ├── store.py              # SQLite 存取与首次初始化示例数据
