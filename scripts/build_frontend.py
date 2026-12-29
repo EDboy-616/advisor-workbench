@@ -603,6 +603,11 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
 @keyframes wbViewFadeIn{from{opacity:0}to{opacity:1}}
 .view.view-fade-in{animation:wbViewFadeIn .22s ease both}
 .view.view-enter{animation:none!important}
+/* 侧栏（logo 与「顾问工作台」品牌字样）单独成层、过渡期间保持静止，不跟着整页淡入淡出 */
+.app > aside{view-transition-name:wb-rail}
+::view-transition-group(wb-rail),::view-transition-image-pair(wb-rail){animation:none}
+::view-transition-old(wb-rail){animation:none;opacity:0}
+::view-transition-new(wb-rail){animation:none;opacity:1}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.view.view-fade-in{animation:none!important}}
 </style>
 """
