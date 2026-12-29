@@ -1,0 +1,7 @@
+{
+  "id": "visit-checklist",
+  "name": "客户回访清单",
+  "description": "按客户记下回访日期和下次跟进，完成一项勾掉一项，只存本机。",
+  "version": "1.0.0",
+  "permissions": ["storage"]
+}
