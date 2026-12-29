@@ -28,9 +28,9 @@
 | 5 | **资料管理** | 分类树 + 文件列表搜索 + 内置预览查看器：PDF 翻页/缩略图/缩放、图片缩放与点击全屏、文档排版与字号调节、CSV 表格排序、网页链接收藏、**本机导入文件即时预览**；顶部第二个标签页保留模板库（【占位符】套用并复制） | 文件默认复制到本机实例资料目录；PDF/图片/文本/CSV 直接渲染，**Word/PPT 由后台转 PDF/图片后预览**（转换组件缺失则提示下载本地打开，不白屏） | 关掉重开资料和记录都在；上传本机 PDF/图片/文本能真预览；模板套用可用 |
 
 ## 五、技术与交付约束
-- **后端**：Python 标准库 HTTP 服务 + SQLite（免 pip、免装数据库软件），仅监听 `127.0.0.1`；优先本机 Python 3，缺失时自动使用 WorkBuddy 自带 Python 运行时；提供一键启动脚本，后台静默运行。
-- **前端**：单页工作台，支持**三套主题可切换**（`纸墨编辑` / `玻璃清透` / `墨蓝终端`，详见 `design/UI视觉规范v3.md`），在 WorkBuddy 右侧内置浏览器打开；模块面板命名空间或沙箱隔离，单模块报错不拖垮主界面。
-- **分发安装**：母版 zip → 同事拖入 WorkBuddy → 本机智能体读包内《安装引导.md》→ 用户级技能装到 `~/.workbuddy/skills/` 专属目录并初始化本地实例 → 升级母版**绝不覆盖** `personal_data/` 与 `my_config/`。
+- **后端**：Python 标准库 HTTP 服务 + SQLite（免 pip、免装数据库软件），仅监听 `127.0.0.1`；优先本机 Python 3，缺失时尝试本机已有 Agent 运行时（如豆包工作自带的 Python）；提供一键启动脚本，后台静默运行。
+- **前端**：单页工作台，支持**三套主题可切换**（`纸墨编辑` / `玻璃清透` / `墨蓝终端`，详见 `design/UI视觉规范v3.md`），在浏览器或 Agent 内置浏览器打开；模块面板命名空间或沙箱隔离，单模块报错不拖垮主界面。
+- **分发安装**：通用安装 zip（Windows 本地安装压缩包）→ 交给任意本机 Agent → 读包内《安装引导.md》→ 默认装到 `%USERPROFILE%\AdvisorWorkbench`，`SKILL.md` 放一份到安装目录；检测到 WorkBuddy（`~/.workbuddy/skills/`）或豆包工作（`~/DoubaoWork/skills/`）的用户级技能目录时顺手登记 `advisor-workbench` 技能 → 升级母版**绝不覆盖** `personal_data/` 与 `my_config/`。`SKILL.md`（由 `install/install.ps1` 的 here-string 生成）已固化「打开工作台」标准做法：先查 `runtime.json` + `/api/health` 复用已有服务，没有就后台起 `core\app.py --no-browser`，再优先在 Agent 右侧预览打开主题页（无预览工具则用系统默认浏览器）。
 - **扩展模块标准**：见 `模块开发规范.md` **v3.0 小白版** —— 个人扩展模块最小只需要 `module.json` + `panel.html`（需要存数据/联网时再加可选 `backend.py`），放在本机 `personal_data/modules_personal/<id>/`，由底座沙箱承载与检查；扩展默认不读基础数据、不能改基础模块，权限只用「保存模块自己的数据 / 联网获取公开信息 / 只读客户档案」三种人话。扩展属于个人自用（例如自建「客户回访清单」「每日待办清单」），**不进入基础 5 模块与基础页面**；底座需提供的能力见规范第五章。
 
 ## 六、设计资产与验收基线
@@ -46,6 +46,6 @@
 - **本地服务**：`core/app.py`（标准库 `ThreadingHTTPServer`，仅绑 `127.0.0.1`，请求体在 `do_POST` 开头预读避免 keep-alive 错位）；`core/store.py`（SQLite 表 `settings/clients/followups/tasks/profiles/lookup_history/doc_categories/documents/templates/uploaded_files/extensions`，首次启动按当天日期生成通用示例数据）；日期一律本地年月日拼接，不用 `toISOString()`。
 - **正式前端**：`core/static/theme-paper.html` / `theme-glass.html` / `theme-terminal.html` 由 `scripts/build_frontend.py` 从 `design/themes/` 原型机械改造生成（去外链字体、去原型/行情/技术外露词、注入 `WB` 存取桥、客户新建/编辑弹层、真实扩展底座与 iframe 桥、上传落盘与 bootstrap 渲染）。**改正式前端只改构建脚本再重新生成**：`py -3 -X utf8 scripts\build_frontend.py`。原型 `design/themes/` 保持基线不改。
 - **扩展底座**：`core/extensions.py` + `core/ext_runner.py` + `core/bridge.js`。校验 `module.json` 字段/版本/权限白名单；`panel.html` 禁外链脚本样式图片与 fetch/localStorage/eval/parent.document；`backend.py` AST 限制仅标准库且禁删文件/起进程；扩展代码在 `personal_data/modules_personal/<id>/`，数据在 `personal_data/modules_data/<id>/`；删除移入 `_backup_extensions/`；支持启停、编辑、导出 zip、预检查+确认导入；示例扩展在 `core/templates/extension_examples/visit-checklist/`（不自动安装）。`read:clients` 目前只在权限白名单中，尚未向扩展开放客户只读快照接口。
-- **安装/分发**：`install/install.ps1`（复制程序到 `%USERPROFILE%\WorkBuddyWork\理财顾问工作台`，注册 `~/.workbuddy/skills/advisor-workbench/SKILL.md`，升级保留数据）；`安装引导.md` 供同事本机智能体读；`scripts/package.py` 生成 `dist/理财顾问工作台-安装包.zip`。`.ps1` 文件带 UTF-8 BOM 以兼容 Windows PowerShell 5.1；`.bat` 文件用 CRLF 换行。
+- **安装/分发**：`install/install.ps1`（默认复制程序到 `%USERPROFILE%\AdvisorWorkbench`；把 `SKILL.md` 放到安装目录；检测到 `~/.workbuddy/skills` 或 `~/DoubaoWork/skills` 时分别登记 `advisor-workbench/SKILL.md`，都没有就跳过；升级保留数据）；`安装引导.md` 供任意本机智能体读；`scripts/package.py` 生成 `dist/理财顾问工作台-安装包.zip`。`.ps1` 文件带 UTF-8 BOM 以兼容 Windows PowerShell 5.1；`.bat` 文件用 CRLF 换行。
 - **尚未接入/已知边界**：标的资料卡公开基本资料真实接口未接（当前为内置通用样例且标注暂缺，不接行情/资讯）；文案改写为本地规则兜底，未接智能体；Word/PPT 上传后按不支持格式提示打开原文件（未做后台转换）；扩展 `read:clients` 未实现只读快照。正式接口/权限改动前先与需求方确认。
 - **本轮验收记录**：三主题加载无横向溢出（1182/1197 宽度）、无 JS 报错；客户新建/编辑、记跟进自动顺延 7 天、任务勾选持久化、标的阶段推进与记录、资料上传 PDF/图片/文本/CSV 预览、模板新建与自建分类刷新后保留、CSV 分组统计与表头升降序、禁限词初筛、扩展刷新/启停/编辑/导出/删除备份/导入、安装脚本隔离升级保留数据、启动/停止脚本均已实测。文案/新闻/技术外露词扫描三主题正式前端为 0 命中。
