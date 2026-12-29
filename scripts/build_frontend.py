@@ -109,6 +109,15 @@ CLIENT_FORM_JS = r"""  function openClientForm(c){
     var inp = document.getElementById('cxEditName');
     if(inp){ try{ inp.focus(); }catch(e){} }
   }
+  function openClientDel(c){
+    var n = (c.followups || []).length;
+    var html = '<form class="ext-form" id="cxDelForm" data-client-id="' + esc(c.id) + '">' +
+      '<p class="ext-modal-hint">删除客户「' + esc(c.name) + '」？</p>' +
+      '<p class="ext-modal-hint">删除后，这位客户' + (n ? '和 ' + n + ' 条跟进记录' : '和跟进记录') + '不再出现在工作台里，原有记录仍保留在本机。</p>' +
+      '<div class="ext-modal-actions"><button class="cx-ghost" type="button" data-ext-modal-close>取消</button><button class="cx-primary" type="submit">删除客户</button></div>' +
+      '</form>';
+    openExtModal('删除客户', html, '');
+  }
 """
 
 EXT_FRAME_JS = r"""  function extThemeVars(){
@@ -347,7 +356,11 @@ MODAL_EVENTS_JS = r"""  /* ---------------- 扩展管理弹层事件 -----------
           var c = getClient(editId);
           if(c){ c.name = nm; c.code = code || c.code; c.risk = risk; c.tags = tags; c.next = next; c.note = note; }
         } else {
-          if(!code) code = 'C-' + pad(clients.length + 1);
+          if(!code){
+            var mxc = 0;
+            clients.forEach(function(x){ var mm = /^C-(\d+)$/.exec(String(x.code || '')); if(mm){ var nn = parseInt(mm[1], 10); if(nn > mxc) mxc = nn; } });
+            code = 'C-' + ('000' + (mxc + 1)).slice(-3);
+          }
           var newId = 'c' + Date.now();
           clients.push({ id:newId, name:nm, code:code, risk:risk, tags:tags, note:note, next:next, followups:[] });
           selectedId = newId; filter = 'all'; search = '';
@@ -356,6 +369,18 @@ MODAL_EVENTS_JS = r"""  /* ---------------- 扩展管理弹层事件 -----------
         closeExtModal();
         renderClients(); renderHome();
         WB.saveClients(clients, editId ? '已保存客户资料' : '已新建客户');
+        return;
+      }
+      if(e.target.id === 'cxDelForm'){
+        e.preventDefault();
+        var ddel = getClient(e.target.getAttribute('data-client-id'));
+        if(!ddel){ closeExtModal(); return; }
+        var ddelName = ddel.name;
+        ddel.deleted = true; ddel.deletedAt = fmt(TODAY);
+        closeExtModal();
+        ensureSelection();
+        renderClients(); renderHome(); WB.saveClients(clients);
+        toast('已删除客户「' + ddelName + '」');
         return;
       }
       if(e.target.id !== 'extEditForm') return;
@@ -476,7 +501,9 @@ BOOT_JS = r"""  function wbApplyProfilesFromServer(data){
         c.followups = Array.isArray(c.followups) ? c.followups : [];
         c.next = c.next || fmt(TODAY);
       });
-      selectedId = clients.length ? clients[0].id : null;
+      selectedId = null;
+      var ac0 = activeClients();
+      selectedId = ac0.length ? ac0[0].id : null;
       tkTasks = Array.isArray(data.tasks) ? data.tasks : [];
       var maxSeq = 0;
       tkTasks.forEach(function(t){ var m = /^t(\d+)$/.exec(String(t.id || '')); if(m){ var n = parseInt(m[1], 10); if(n > maxSeq) maxSeq = n; } });
@@ -886,6 +913,13 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
 html[data-theme="glass"] .theme-switch a.on{color:#fff}
 /* 玻璃清透：左侧栏吸顶全程不掉位——底边距收到 12px，避免滚到页底时被容器底边往上顶 */
 html[data-theme="glass"] .app{padding-bottom:12px}
+/* 客户与跟进 v4：跟进日期输入、删除记录按钮、删除客户按钮 */
+.cx-fd{font-family:inherit;font-size:12px;font-weight:500;color:var(--nv-ink-2);padding:4px 7px;border:1px solid var(--nv-line-2);border-radius:var(--nv-radius-input);background:var(--nv-input-bg);height:29px;line-height:1.2}
+.cx-tl-del{flex:none;align-self:flex-start;width:22px;height:22px;margin:1px 0 0 2px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--nv-ink-3);font-size:15px;line-height:1;cursor:pointer;opacity:.45;transition:.15s}
+.cx-tl-del:hover{opacity:1;color:#c0392b;background:rgba(192,57,43,.08)}
+html[data-theme="terminal"] .cx-tl-del:hover{color:#FF8A7A;background:rgba(255,138,122,.12)}
+.cx-prof-del{align-self:flex-start}
+html[data-theme="terminal"] .cx-fd{color-scheme:dark}
 </style>
 """
     html = rep(html, '</head>', prod_css + '</head>')
@@ -1481,6 +1515,97 @@ html[data-theme="glass"] .app{padding-bottom:12px}
                '保存后下次跟进自动顺延 7 天</label>',
                '保存后顺延 7 天</label>',
                label='cx shift label')
+
+    # 15. 客户与跟进 v4：跟进记录可补记日期、可删除；客户可删除（软删除，记录仍留在本机）
+    html = rep(html,
+               """  function dueList(){ return clients.filter(function(c){ return diffDays(c.next) === 0; }); }
+  function overList(){ return clients.filter(function(c){ return diffDays(c.next) < -7; }); }
+  function getClient(id){ for(var i=0;i<clients.length;i++){ if(clients[i].id === id) return clients[i]; } return null; }""",
+               """  function activeClients(){ return clients.filter(function(c){ return !c.deleted; }); }
+  function dueList(){ return activeClients().filter(function(c){ return diffDays(c.next) === 0; }); }
+  function overList(){ return activeClients().filter(function(c){ return diffDays(c.next) < -7; }); }
+  function getClient(id){ for(var i=0;i<clients.length;i++){ if(clients[i].id === id && !clients[i].deleted) return clients[i]; } return null; }""",
+               label='cx activeClients')
+    html = rep(html,
+               """  function filteredClients(){
+    var q = search.toLowerCase();
+    return clients.filter(function(c){""",
+               """  function filteredClients(){
+    var q = search.toLowerCase();
+    return activeClients().filter(function(c){""",
+               label='cx filteredClients')
+    html = rep(html,
+               """    if(all) all.textContent = clients.length;""",
+               """    if(all) all.textContent = activeClients().length;""",
+               count=None,
+               label='cx count all')
+    html = rep(html,
+               """    var timeline = c.followups.length ? c.followups.map(function(f){
+      var p = f.date.split('-');
+      return '<div class="cx-tl-item"><div class="cx-tl-date"><b>' + p[1] + '-' + p[2] + '</b><span>' + p[0] + '</span></div><div class="cx-tl-body"><span class="cx-tl-way">' + esc(f.way) + '</span><p>' + esc(f.text) + '</p></div></div>';
+    }).join('') : '';""",
+               """    var timeline = c.followups.length ? c.followups.map(function(f, idx){
+      var p = f.date.split('-');
+      return '<div class="cx-tl-item"><div class="cx-tl-date"><b>' + p[1] + '-' + p[2] + '</b><span>' + p[0] + '</span></div><div class="cx-tl-body"><span class="cx-tl-way">' + esc(f.way) + '</span><p>' + esc(f.text) + '</p></div><button class="cx-tl-del" type="button" data-cx-act="delfu" data-fu-idx="' + idx + '" aria-label="删除这条跟进记录" title="删除这条跟进记录">×</button></div>';
+    }).join('') : '';""",
+               label='cx timeline delete btn')
+    html = rep(html,
+               """          '<button class="cx-ghost cx-prof-edit" type="button" data-cx-act="edit">编辑资料</button>' +
+        '</div>' +""",
+               """          '<button class="cx-ghost cx-prof-edit" type="button" data-cx-act="edit">编辑资料</button>' +
+          '<button class="cx-ghost cx-prof-del" type="button" data-cx-act="del">删除客户</button>' +
+        '</div>' +""",
+               label='cx delete client btn')
+    html = rep(html,
+               """            '<div class="cx-ways" role="group" aria-label="沟通方式">' + ways + '</div>' +
+            '<label class="cx-check"><input type="checkbox" id="cxShift" checked> 保存后顺延 7 天</label>' +""",
+               """            '<div class="cx-ways" role="group" aria-label="沟通方式">' + ways + '</div>' +
+            '<input class="cx-fd" id="cxFollowDate" type="date" value="' + fmt(TODAY) + '" aria-label="跟进日期" title="跟进日期，默认今天；补记以前的可改日期">' +
+            '<label class="cx-check"><input type="checkbox" id="cxShift" checked> 保存后顺延 7 天</label>' +""",
+               label='cx follow date input')
+    html = rep(html,
+               """        } else if(a === 'edit'){ var ce = getClient(selectedId); if(ce) openClientForm(ce); }
+        else if(a === 'new'){ openClientForm(null); }
+      }""",
+               """        } else if(a === 'edit'){ var ce = getClient(selectedId); if(ce) openClientForm(ce); }
+        else if(a === 'new'){ openClientForm(null); }
+        else if(a === 'del'){ var cd = getClient(selectedId); if(cd) openClientDel(cd); }
+        else if(a === 'delfu'){
+          var cf = getClient(selectedId); if(!cf) return;
+          var fi = parseInt(act.getAttribute('data-fu-idx'), 10);
+          if(isNaN(fi) || !cf.followups[fi]) return;
+          cf.followups.splice(fi, 1);
+          renderClients(); WB.saveClients(clients);
+          toast('已删除这条跟进记录');
+        }
+      }""",
+               label='cx click actions v4')
+    html = rep(html,
+               """        c.followups.unshift({date:fmt(TODAY), way:selectedWay, text:text});
+        var shifted = false;
+        var chk = document.getElementById('cxShift');
+        if(chk && chk.checked){
+          var base = diffDays(c.next) < 0 ? TODAY : parseD(c.next);
+          c.next = fmt(addDays(base, 7)); shifted = true;
+        }
+        selectedWay = '微信';
+        renderClients(); renderHome(); WB.saveClients(clients);
+        toast(shifted ? ('已保存跟进，下次跟进顺延到 ' + c.next) : '已保存跟进');""",
+               """        var fdEl = document.getElementById('cxFollowDate');
+        var fdate = (fdEl && fdEl.value) || fmt(TODAY);
+        if(fdate > fmt(TODAY)){ toast('跟进日期不能晚于今天'); if(fdEl) fdEl.focus(); return; }
+        c.followups.unshift({date:fdate, way:selectedWay, text:text});
+        c.followups.sort(function(x, y){ return x.date < y.date ? 1 : (x.date > y.date ? -1 : 0); });
+        var shifted = false;
+        var chk = document.getElementById('cxShift');
+        if(chk && chk.checked){
+          var base = diffDays(c.next) < 0 ? TODAY : parseD(c.next);
+          c.next = fmt(addDays(base, 7)); shifted = true;
+        }
+        selectedWay = '微信';
+        renderClients(); renderHome(); WB.saveClients(clients);
+        toast(shifted ? ('已保存跟进，下次跟进顺延到 ' + c.next) : (fdate !== fmt(TODAY) ? ('已补记 ' + fdate + ' 的跟进') : '已保存跟进'));""",
+               label='cx followup submit v4')
 
     # 11. 初始化：改为从本机服务加载并渲染
     old_init = """  /* ---------------- 初始化 ---------------- */

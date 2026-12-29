@@ -29,7 +29,9 @@ CREATE TABLE IF NOT EXISTS clients (
   note TEXT NOT NULL DEFAULT '',
   next_date TEXT NOT NULL DEFAULT '',
   sort INTEGER NOT NULL DEFAULT 0,
-  updated_at TEXT NOT NULL DEFAULT ''
+  updated_at TEXT NOT NULL DEFAULT '',
+  deleted INTEGER NOT NULL DEFAULT 0,
+  deleted_at TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS followups (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -240,6 +242,12 @@ class Store:
             cols = [r['name'] for r in conn.execute('PRAGMA table_info(doc_categories)').fetchall()]
             if 'parent' not in cols:
                 conn.execute("ALTER TABLE doc_categories ADD COLUMN parent TEXT NOT NULL DEFAULT ''")
+            # 老库补列：客户支持软删除（删除后不再展示，记录仍留在库里）
+            ccols = [r['name'] for r in conn.execute('PRAGMA table_info(clients)').fetchall()]
+            if 'deleted' not in ccols:
+                conn.execute("ALTER TABLE clients ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0")
+            if 'deleted_at' not in ccols:
+                conn.execute("ALTER TABLE clients ADD COLUMN deleted_at TEXT NOT NULL DEFAULT ''")
         if self.get_setting('initialized') != '1':
             self._seed_initial()
 
@@ -280,9 +288,10 @@ class Store:
                 if not isinstance(tags, list):
                     tags = []
                 conn.execute(
-                    'INSERT INTO clients(id,code,name,risk,tags,note,next_date,sort,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
+                    'INSERT INTO clients(id,code,name,risk,tags,note,next_date,sort,updated_at,deleted,deleted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                     (cid, str(c.get('code') or ''), str(c.get('name') or '未命名'), str(c.get('risk') or ''),
-                     json.dumps(tags, ensure_ascii=False), str(c.get('note') or ''), str(c.get('next') or ''), i, _now())
+                     json.dumps(tags, ensure_ascii=False), str(c.get('note') or ''), str(c.get('next') or ''), i, _now(),
+                     1 if c.get('deleted') else 0, str(c.get('deletedAt') or ''))
                 )
                 for j, f in enumerate(c.get('followups') or []):
                     if not isinstance(f, dict):
@@ -302,11 +311,15 @@ class Store:
                 except Exception:
                     tags = []
                 frows = conn.execute('SELECT date,way,text FROM followups WHERE client_id=? ORDER BY sort, id', (r['id'],)).fetchall()
-                out.append({
+                item = {
                     'id': r['id'], 'name': r['name'], 'code': r['code'], 'risk': r['risk'], 'tags': tags,
                     'note': r['note'], 'next': r['next_date'],
                     'followups': [{'date': f['date'], 'way': f['way'], 'text': f['text']} for f in frows],
-                })
+                }
+                if r['deleted']:
+                    item['deleted'] = True
+                    item['deletedAt'] = r['deleted_at'] or ''
+                out.append(item)
             return out
 
     # ---------- tasks ----------

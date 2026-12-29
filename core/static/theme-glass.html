@@ -2096,6 +2096,13 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
 html[data-theme="glass"] .theme-switch a.on{color:#fff}
 /* 玻璃清透：左侧栏吸顶全程不掉位——底边距收到 12px，避免滚到页底时被容器底边往上顶 */
 html[data-theme="glass"] .app{padding-bottom:12px}
+/* 客户与跟进 v4：跟进日期输入、删除记录按钮、删除客户按钮 */
+.cx-fd{font-family:inherit;font-size:12px;font-weight:500;color:var(--nv-ink-2);padding:4px 7px;border:1px solid var(--nv-line-2);border-radius:var(--nv-radius-input);background:var(--nv-input-bg);height:29px;line-height:1.2}
+.cx-tl-del{flex:none;align-self:flex-start;width:22px;height:22px;margin:1px 0 0 2px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--nv-ink-3);font-size:15px;line-height:1;cursor:pointer;opacity:.45;transition:.15s}
+.cx-tl-del:hover{opacity:1;color:#c0392b;background:rgba(192,57,43,.08)}
+html[data-theme="terminal"] .cx-tl-del:hover{color:#FF8A7A;background:rgba(255,138,122,.12)}
+.cx-prof-del{align-self:flex-start}
+html[data-theme="terminal"] .cx-fd{color-scheme:dark}
 </style>
 </head>
 <body>
@@ -2809,9 +2816,10 @@ html[data-theme="glass"] .app{padding-bottom:12px}
     toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2400);
   }
 
-  function dueList(){ return clients.filter(function(c){ return diffDays(c.next) === 0; }); }
-  function overList(){ return clients.filter(function(c){ return diffDays(c.next) < -7; }); }
-  function getClient(id){ for(var i=0;i<clients.length;i++){ if(clients[i].id === id) return clients[i]; } return null; }
+  function activeClients(){ return clients.filter(function(c){ return !c.deleted; }); }
+  function dueList(){ return activeClients().filter(function(c){ return diffDays(c.next) === 0; }); }
+  function overList(){ return activeClients().filter(function(c){ return diffDays(c.next) < -7; }); }
+  function getClient(id){ for(var i=0;i<clients.length;i++){ if(clients[i].id === id && !clients[i].deleted) return clients[i]; } return null; }
   function statusOf(dateStr){
     var d = diffDays(dateStr);
     if(d === 0) return {cls:'due', text:'今日到期'};
@@ -2890,7 +2898,7 @@ html[data-theme="glass"] .app{padding-bottom:12px}
   /* ---------------- 客户与跟进 ---------------- */
   function filteredClients(){
     var q = search.toLowerCase();
-    return clients.filter(function(c){
+    return activeClients().filter(function(c){
       if(filter === 'due' && diffDays(c.next) !== 0) return false;
       if(filter === 'overdue' && diffDays(c.next) >= -7) return false;
       if(q){
@@ -2911,7 +2919,7 @@ html[data-theme="glass"] .app{padding-bottom:12px}
 
   function renderClientList(){
     var all = document.getElementById('cxCountAll'), dueEl = document.getElementById('cxCountDue'), overEl = document.getElementById('cxCountOver');
-    if(all) all.textContent = clients.length;
+    if(all) all.textContent = activeClients().length;
     if(dueEl) dueEl.textContent = dueList().length;
     if(overEl) overEl.textContent = overList().length;
     document.querySelectorAll('.cx-filter').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-filter') === filter); });
@@ -2943,9 +2951,9 @@ html[data-theme="glass"] .app{padding-bottom:12px}
     var st = statusOf(c.next);
     var tags = '<span class="cx-tag solid">' + esc(c.risk) + '</span>' + c.tags.map(function(t){ return '<span class="cx-tag">' + esc(t) + '</span>'; }).join('');
     var ways = ['微信','电话','面谈'].map(function(w){ return '<button class="cx-way' + (selectedWay === w ? ' on' : '') + '" type="button" data-way="' + w + '">' + w + '</button>'; }).join('');
-    var timeline = c.followups.length ? c.followups.map(function(f){
+    var timeline = c.followups.length ? c.followups.map(function(f, idx){
       var p = f.date.split('-');
-      return '<div class="cx-tl-item"><div class="cx-tl-date"><b>' + p[1] + '-' + p[2] + '</b><span>' + p[0] + '</span></div><div class="cx-tl-body"><span class="cx-tl-way">' + esc(f.way) + '</span><p>' + esc(f.text) + '</p></div></div>';
+      return '<div class="cx-tl-item"><div class="cx-tl-date"><b>' + p[1] + '-' + p[2] + '</b><span>' + p[0] + '</span></div><div class="cx-tl-body"><span class="cx-tl-way">' + esc(f.way) + '</span><p>' + esc(f.text) + '</p></div><button class="cx-tl-del" type="button" data-cx-act="delfu" data-fu-idx="' + idx + '" aria-label="删除这条跟进记录" title="删除这条跟进记录">×</button></div>';
     }).join('') : '';
 
     box.innerHTML =
@@ -2954,6 +2962,7 @@ html[data-theme="glass"] .app{padding-bottom:12px}
           '<span class="cx-avatar">' + esc(c.name.charAt(0)) + '</span>' +
           '<div class="cx-who"><h2>' + esc(c.name) + '<span class="cx-code">' + esc(c.code) + '</span></h2><div class="cx-tags">' + tags + '</div></div>' +
           '<button class="cx-ghost cx-prof-edit" type="button" data-cx-act="edit">编辑资料</button>' +
+          '<button class="cx-ghost cx-prof-del" type="button" data-cx-act="del">删除客户</button>' +
         '</div>' +
         (c.note ? '<p class="cx-note">' + esc(c.note) + '</p>' : '') +
       '</div>' +
@@ -2967,6 +2976,7 @@ html[data-theme="glass"] .app{padding-bottom:12px}
           '<textarea id="cxText"></textarea>' +
           '<div class="cx-follow-row">' +
             '<div class="cx-ways" role="group" aria-label="沟通方式">' + ways + '</div>' +
+            '<input class="cx-fd" id="cxFollowDate" type="date" value="' + fmt(TODAY) + '" aria-label="跟进日期" title="跟进日期，默认今天；补记以前的可改日期">' +
             '<label class="cx-check"><input type="checkbox" id="cxShift" checked> 保存后顺延 7 天</label>' +
             '<button class="cx-primary" type="submit">保存跟进</button>' +
           '</div>' +
@@ -3240,6 +3250,15 @@ html[data-theme="glass"] .app{padding-bottom:12px}
     openExtModal(isEdit ? '编辑客户资料' : '新建客户', html, '');
     var inp = document.getElementById('cxEditName');
     if(inp){ try{ inp.focus(); }catch(e){} }
+  }
+  function openClientDel(c){
+    var n = (c.followups || []).length;
+    var html = '<form class="ext-form" id="cxDelForm" data-client-id="' + esc(c.id) + '">' +
+      '<p class="ext-modal-hint">删除客户「' + esc(c.name) + '」？</p>' +
+      '<p class="ext-modal-hint">删除后，这位客户' + (n ? '和 ' + n + ' 条跟进记录' : '和跟进记录') + '不再出现在工作台里，原有记录仍保留在本机。</p>' +
+      '<div class="ext-modal-actions"><button class="cx-ghost" type="button" data-ext-modal-close>取消</button><button class="cx-primary" type="submit">删除客户</button></div>' +
+      '</form>';
+    openExtModal('删除客户', html, '');
   }
   /* ---------------- 扩展管理弹层：编辑 / 分享 ---------------- */
   function openExtModal(title, html, id){
@@ -4996,6 +5015,15 @@ html[data-theme="glass"] .app{padding-bottom:12px}
           toast('下次跟进已顺延到 ' + c.next);
         } else if(a === 'edit'){ var ce = getClient(selectedId); if(ce) openClientForm(ce); }
         else if(a === 'new'){ openClientForm(null); }
+        else if(a === 'del'){ var cd = getClient(selectedId); if(cd) openClientDel(cd); }
+        else if(a === 'delfu'){
+          var cf = getClient(selectedId); if(!cf) return;
+          var fi = parseInt(act.getAttribute('data-fu-idx'), 10);
+          if(isNaN(fi) || !cf.followups[fi]) return;
+          cf.followups.splice(fi, 1);
+          renderClients(); WB.saveClients(clients);
+          toast('已删除这条跟进记录');
+        }
       }
     });
     cView.addEventListener('input', function(e){
@@ -5016,7 +5044,11 @@ html[data-theme="glass"] .app{padding-bottom:12px}
         var ta = document.getElementById('cxText');
         var text = (ta && ta.value || '').trim();
         if(!text){ toast('先写一句沟通要点再保存'); if(ta) ta.focus(); return; }
-        c.followups.unshift({date:fmt(TODAY), way:selectedWay, text:text});
+        var fdEl = document.getElementById('cxFollowDate');
+        var fdate = (fdEl && fdEl.value) || fmt(TODAY);
+        if(fdate > fmt(TODAY)){ toast('跟进日期不能晚于今天'); if(fdEl) fdEl.focus(); return; }
+        c.followups.unshift({date:fdate, way:selectedWay, text:text});
+        c.followups.sort(function(x, y){ return x.date < y.date ? 1 : (x.date > y.date ? -1 : 0); });
         var shifted = false;
         var chk = document.getElementById('cxShift');
         if(chk && chk.checked){
@@ -5025,7 +5057,7 @@ html[data-theme="glass"] .app{padding-bottom:12px}
         }
         selectedWay = '微信';
         renderClients(); renderHome(); WB.saveClients(clients);
-        toast(shifted ? ('已保存跟进，下次跟进顺延到 ' + c.next) : '已保存跟进');
+        toast(shifted ? ('已保存跟进，下次跟进顺延到 ' + c.next) : (fdate !== fmt(TODAY) ? ('已补记 ' + fdate + ' 的跟进') : '已保存跟进'));
       }
     });
   }
@@ -5168,7 +5200,11 @@ html[data-theme="glass"] .app{padding-bottom:12px}
           var c = getClient(editId);
           if(c){ c.name = nm; c.code = code || c.code; c.risk = risk; c.tags = tags; c.next = next; c.note = note; }
         } else {
-          if(!code) code = 'C-' + pad(clients.length + 1);
+          if(!code){
+            var mxc = 0;
+            clients.forEach(function(x){ var mm = /^C-(\d+)$/.exec(String(x.code || '')); if(mm){ var nn = parseInt(mm[1], 10); if(nn > mxc) mxc = nn; } });
+            code = 'C-' + ('000' + (mxc + 1)).slice(-3);
+          }
           var newId = 'c' + Date.now();
           clients.push({ id:newId, name:nm, code:code, risk:risk, tags:tags, note:note, next:next, followups:[] });
           selectedId = newId; filter = 'all'; search = '';
@@ -5177,6 +5213,18 @@ html[data-theme="glass"] .app{padding-bottom:12px}
         closeExtModal();
         renderClients(); renderHome();
         WB.saveClients(clients, editId ? '已保存客户资料' : '已新建客户');
+        return;
+      }
+      if(e.target.id === 'cxDelForm'){
+        e.preventDefault();
+        var ddel = getClient(e.target.getAttribute('data-client-id'));
+        if(!ddel){ closeExtModal(); return; }
+        var ddelName = ddel.name;
+        ddel.deleted = true; ddel.deletedAt = fmt(TODAY);
+        closeExtModal();
+        ensureSelection();
+        renderClients(); renderHome(); WB.saveClients(clients);
+        toast('已删除客户「' + ddelName + '」');
         return;
       }
       if(e.target.id !== 'extEditForm') return;
@@ -5231,7 +5279,9 @@ html[data-theme="glass"] .app{padding-bottom:12px}
         c.followups = Array.isArray(c.followups) ? c.followups : [];
         c.next = c.next || fmt(TODAY);
       });
-      selectedId = clients.length ? clients[0].id : null;
+      selectedId = null;
+      var ac0 = activeClients();
+      selectedId = ac0.length ? ac0[0].id : null;
       tkTasks = Array.isArray(data.tasks) ? data.tasks : [];
       var maxSeq = 0;
       tkTasks.forEach(function(t){ var m = /^t(\d+)$/.exec(String(t.id || '')); if(m){ var n = parseInt(m[1], 10); if(n > maxSeq) maxSeq = n; } });
