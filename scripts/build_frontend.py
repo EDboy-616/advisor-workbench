@@ -882,6 +882,10 @@ html[data-theme="terminal"]{--vt-out:100ms;--vt-in:210ms;--vt-ease:ease-out}
 .lib-pdf-zoomwrap{overflow:auto;max-height:560px;border-radius:var(--nv-radius-input);background:#fff}
 .lp-pdf-zoomwrap .lp-pdf-upload{height:520px}
 .lib-full iframe{width:96vw;height:92vh;border:0;border-radius:4px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+/* 玻璃清透：顶部主题切换的当前项文字用白色（原来被更具体的 a 颜色规则压成深色，紫底上看不清） */
+html[data-theme="glass"] .theme-switch a.on{color:#fff}
+/* 玻璃清透：左侧栏吸顶全程不掉位——底边距收到 12px，避免滚到页底时被容器底边往上顶 */
+html[data-theme="glass"] .app{padding-bottom:12px}
 </style>
 """
     html = rep(html, '</head>', prod_css + '</head>')
