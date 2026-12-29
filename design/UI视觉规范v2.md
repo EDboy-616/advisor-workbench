@@ -1,5 +1,7 @@
 # 工作台 UI 视觉规范 v2（纸白精修 / 墨蓝终端）
 
+> ⚠️ 本文件已被 `design/UI视觉规范v3.md`（三主题：纸墨编辑 / 玻璃清透 / 墨蓝终端）取代，仅保留作历史记录；v2 的"单一亮蓝、禁止渐变与材质"等约束作废，合规红线继续沿用。
+
 > 适用范围：advisor-workbench 全部 6 个基础模块 + 首页 + 模块扩展页。
 > 参考实现：`design/workbench_v2.html`（本规范的活样板，改样式先改它再同步本文档）。
 > 对标来源：Linear（克制深色）、Dribbble financial dashboard 高赞稿、Notion 模板市场、富途/同花顺行情页、TDesign Starter。
